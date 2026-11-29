@@ -69,9 +69,6 @@ class Button(Node):
         self.window.blit(text, (rect_pos[0]-text.get_width()/2, rect_pos[1]-text.get_height()/2))
 
     def update(self):
-        super().update()
-
-
         if self.disabled:
             self.state = ButtonState.Disabled
 
@@ -84,6 +81,7 @@ class Button(Node):
 
         if self.rect.collidepoint(pygame.mouse.get_pos()):
             self.state = ButtonState.Hovered
+            print("KKKKKKK")
             if self.click_event is not None:
                 if self.click_event.is_set():
                     self.state = ButtonState.Clicked
@@ -95,6 +93,7 @@ class Button(Node):
         else:
             self.state = ButtonState.Standard
 
-
         if self.locked:
             self.state = ButtonState.Clicked
+
+        super().update()

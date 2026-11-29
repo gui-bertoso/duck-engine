@@ -46,3 +46,7 @@ class HardwareCacheType(enum.Enum):
     ProcessorClockSpeed = 13
     Manufacturer = 14
     DxVersion = 15
+
+class FilePickerMode(enum.Enum):
+    Save = 0
+    Load = 1
