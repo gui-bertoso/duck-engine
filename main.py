@@ -73,6 +73,7 @@ def print_log(message, type, indent=0):
 class Engine:
     def __init__(self):
 
+        self.process_thread = threading.Thread(target=self.runtime_processer)
         self.inspector_profiler_dynamic_label = None
         self.render_thread = None
         self.cpu_cores = None
@@ -166,8 +167,7 @@ class Engine:
         self.total_memory_amount = 0
         self.used_memory_amount = 0
 
-        self.tkinter_root = tkinter.Tk()
-        self.tkinter_root.withdraw()
+        self.tkinter_root = None
 
         self.hardware_data_getter_thread = threading.Thread(target=self.get_hardware_data, daemon=True)
 
@@ -344,7 +344,8 @@ class Engine:
         ls_b.window = self.window
         ls_b.click_event = self.click_event
         ls_b.text = "Load Scene"
-        ls_b.action_parameter = self.open_file_picker(FilePickerMode.Load)
+        ls_b.action = self.open_file_picker
+        ls_b.action_parameter = FilePickerMode.Load
         ls_b.position = pygame.math.Vector2(40, 70)
         ls_b.size = pygame.math.Vector2(320, 60)
         ls_b.base_color = (100, 100, 100)
@@ -356,7 +357,8 @@ class Engine:
         ss_b.window = self.window
         ss_b.click_event = self.click_event
         ss_b.text = "Save Scene"
-        ss_b.action_parameter = self.open_file_picker(FilePickerMode.Save)
+        ss_b.action = self.open_file_picker
+        ss_b.action_parameter = FilePickerMode.Save
         ss_b.position = pygame.math.Vector2(40, 160)
         ss_b.size = pygame.math.Vector2(320, 60)
         ss_b.base_color = (100, 100, 100)
@@ -369,6 +371,8 @@ class Engine:
         n.add_node(ss_b)
 
         return n
+
+
 
     def create_tab_3_node_pack(self):
 
@@ -429,18 +433,14 @@ class Engine:
 
 
     def open_file_picker(self, mode: FilePickerMode):
-        file_path = tkinter.filedialog.askopenfilename(
-            title="Select a file",
-            initialdir="/",
-            filetypes=[("Text Files", "*.txt"), ("All Files", "*.*")]
-        )
+        self.tkinter_root = tkinter.Tk()
+        self.tkinter_root.withdraw()
 
-        if file_path:
-            print(f"Selected file: {file_path}")
-            return "BBB"
-        else:
-            print("No file selected")
-            return "AAA"
+        try:
+            return filedialog.askopenfilename(parent=self.tkinter_root)
+        finally:
+            self.tkinter_root.destroy()
+            self.tkinter_root = None
 
 
 
@@ -498,9 +498,8 @@ class Engine:
             self.sub_runtime_0_thread.join()
         if self.hardware_data_getter_thread.is_alive():
             self.hardware_data_getter_thread.join()
-        if self.render_thread.is_alive():
-            self.render_thread.join()
-        self.tkinter_root.destroy()
+        if self.process_thread.is_alive():
+            self.process_thread.join()
 
     def sub_runtime_0(self):
         try:
@@ -513,8 +512,6 @@ class Engine:
         global RUNTIME_RENDER_TIME
         global RENDER_RATE_COUNT
         print_log(f"creating main window", LogType.Detail, 1)
-        self.window = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
-
 
         while not self.close_event.is_set():
 
@@ -621,10 +618,9 @@ class Engine:
 
         print_log(f"starting main loop", LogType.Detail, 1)
 
-        self.render_thread = threading.Thread(target=self.runtime_renderer)
-        self.render_thread.start()
+        self.process_thread.start()
 
-        self.runtime_processer()
+        self.runtime_renderer()
 
 
     def get_hardware_data(self):
@@ -634,10 +630,13 @@ class Engine:
         self.update_used_video_memory()
 
     def update_used_video_memory(self):
-        paths = glob.glob("/sys/class/drm/card*/device/mem_info_vram_used")
-        used_video_memory = subprocess.run(["cat", paths[0]], text=True, capture_output=True, check=True)
-        video_memory = float(used_video_memory.stdout) / (1024 ** 3)
-        self.gpu_used_video_memory = round(video_memory, 2)
+        if platform.system() == "Linux":
+            paths = glob.glob("/sys/class/drm/card*/device/mem_info_vram_used")
+            used_video_memory = subprocess.run(["cat", paths[0]], text=True, capture_output=True, check=True)
+            video_memory = float(used_video_memory.stdout) / (1024 ** 3)
+            self.gpu_used_video_memory = round(video_memory, 2)
+        else:
+            self.gpu_used_video_memory = -1
 
     def update_used_memory(self):
         self.used_memory_amount = round(psutil.virtual_memory().used / (1024 ** 3), 2)
@@ -757,47 +756,89 @@ class Engine:
             h_data["Language"] = language
             h_data["LanguageCodification"] = codification
 
-            lscpu_getter = subprocess.run(
-                ["lscpu", "--json"],
-                capture_output=True,
-                check=True,
-                text=True,
-                timeout=10,
-                env={**__import__("os").environ, "LC_ALL": "C"}
-            )
+            if platform.system() == "Linux":
+                lscpu_getter = subprocess.run(
+                    ["lscpu", "--json"],
+                    capture_output=True,
+                    check=True,
+                    text=True,
+                    timeout=10,
+                    env={**__import__("os").environ, "LC_ALL": "C"}
+                )
 
-            if lscpu_getter.returncode == 0:
-                datas = json.loads(lscpu_getter.stdout)["lscpu"]
-                for data in datas:
-                    h_data[data['field']] = data['data']
+                if lscpu_getter.returncode == 0:
+                    datas = json.loads(lscpu_getter.stdout)["lscpu"]
+                    for data in datas:
+                        h_data[data['field']] = data['data']
 
-            glxinfo_getter = subprocess.run(
-                "glxinfo",
-                capture_output=True,
-                check=True,
-                text=True,
-                timeout=10,
-                env={**__import__("os").environ, "LC_ALL": "C"}
-            )
+                glxinfo_getter = subprocess.run(
+                    "glxinfo",
+                    capture_output=True,
+                    check=True,
+                    text=True,
+                    timeout=10,
+                    env={**__import__("os").environ, "LC_ALL": "C"}
+                )
 
-            if glxinfo_getter.returncode == 0:
-                brute_data = glxinfo_getter.stdout
-                vendor = re.search(r"Vendor:\s*(.+?)(?:\s*\(|$)", brute_data).group(1)
-                h_data["GpuVendor"] = vendor
-                device = re.search(r"Device:\s*(.+?)(?:\s*\(|$)", brute_data).group(1)
-                h_data["GpuName"] = device
-                video_memory = re.search(r"Video memory:\s*([0-9]+)\s*[MGB]B", brute_data).group(1)
-                h_data["GpuVideoMemory"] = str(round((int(video_memory) / 1024), 1)) + "GB"
+                if glxinfo_getter.returncode == 0:
+                    brute_data = glxinfo_getter.stdout
+                    vendor = re.search(r"Vendor:\s*(.+?)(?:\s*\(|$)", brute_data).group(1)
+                    h_data["GpuVendor"] = vendor
+                    device = re.search(r"Device:\s*(.+?)(?:\s*\(|$)", brute_data).group(1)
+                    h_data["GpuName"] = device
+                    video_memory = re.search(r"Video memory:\s*([0-9]+)\s*[MGB]B", brute_data).group(1)
+                    h_data["GpuVideoMemory"] = str(round((int(video_memory) / 1024), 1)) + "GB"
 
-            memory_getter = psutil.virtual_memory()
-            memory_total = memory_getter.total / 1024 / 1024 / 1024
+                memory_getter = psutil.virtual_memory()
+                memory_total = memory_getter.total / 1024 / 1024 / 1024
 
-            h_data["MemoryTotal"] = str(round(memory_total, 1)) + "GB"
+                h_data["MemoryTotal"] = str(round(memory_total, 1)) + "GB"
 
-            h_data = {
-                self.to_snake_case(key): value
-                for key, value in h_data.items()
-            }
+                h_data = {
+                    self.to_snake_case(key): value
+                    for key, value in h_data.items()
+                }
+            else:
+                gpu_getter = subprocess.run(
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-Command",
+                        "Get-CimInstance Win32_VideoController | "
+                        "Select-Object Name, AdapterCompatibility | ConvertTo-Json"
+                    ],
+                    capture_output=True,
+                    check=True,
+                    text=True,
+                    timeout=10
+                ).stdout
+                gpu_data = json.loads(gpu_getter)
+
+                if isinstance(gpu_data, list):
+                    gpu_data = gpu_data[0]
+
+                h_data["GpuName"] = gpu_data["Name"]
+                h_data["GpuVendor"] = gpu_data["AdapterCompatibility"]
+
+
+                gpu_memory = subprocess.run(
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-Command",
+                        r"(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*').'HardwareInformation.qwMemorySize'",
+                    ],
+                    capture_output=True,
+                    check=True,
+                    text=True,
+                    timeout=10
+                )
+
+                h_data["GpuVideoMemory"] = str(round(int(gpu_memory.stdout.strip()) / 1024**3, 1)) + "GB"
+
+                memory_total = psutil.virtual_memory().total / 1024**3
+                h_data["MemoryTotal"] = f"{memory_total:.1f}GB"
+
 
             with open(file_path, "w") as f:
                 json.dump(h_data, f, indent=4)
