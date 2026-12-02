@@ -68,6 +68,9 @@ class TabsPanel(Node):
             tab_button.size = self.tab_size
             tab_button.position = pygame.math.Vector2(self.position.x+i*self.tab_size.x, self.position.y)
 
+        if self.current_tab is None:
+            self.tab_selected(new_tab_button)
+
     def tab_selected(self, tab: Button):
         if self.current_tab is not None:
             self.current_tab["button"].locked = False
@@ -98,4 +101,4 @@ class TabsPanel(Node):
             tab["button"].update()
 
         if self.current_tab is not None:
-            self.current_tab["node_pack"].render()
+            self.current_tab["node_pack"].update()
