@@ -9,5 +9,6 @@ children -> {
         name -> 
         id -> 96746112644972
         node -> RootNode
+        children -> {}
     }
 }

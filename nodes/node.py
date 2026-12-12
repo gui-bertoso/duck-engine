@@ -1,15 +1,16 @@
 from nodes.empty_node import EmptyNode
 import pygame
+from custom_types import *
 
 from settings import NODE_ICON_PATH
 
 class Node(EmptyNode):
     def __init__(self):
         super().__init__()
-        self.window = None
-        self.children = []
-        self.position = pygame.math.Vector2(0, 0)
-        self.icon = pygame.image.load(NODE_ICON_PATH)
+        self.window: pygame.Surface
+        self.children: list = []
+        self.position: Vec2i = Vec2i()
+        self.icon: pygame.Surface = pygame.image.load(NODE_ICON_PATH)
 
     def get_size(self):
         return pygame.math.Vector2(0, 0)
@@ -29,7 +30,7 @@ class Node(EmptyNode):
         for child in self.children:
             child.icon_draw()
         if self.window is not None:
-            self.window.blit(self.icon, self.position)
+            self.window.blit(self.icon, (self.position.x, self.position.y))
 
     def serialize_node(self, depth=0)->str:
         indent = "    " * depth

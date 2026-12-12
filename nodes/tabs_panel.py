@@ -1,37 +1,37 @@
+import threading
+
 import pygame
 
 from .button import Button
 from .nodes_pack import NodePack
 from .node import Node
+from custom_types import *
 
 
 class TabsPanel(Node):
     def __init__(self):
         super().__init__()
+        self.tabs: list = []
 
-        self.window = None
+        self.tabs_count: int = 1
 
-        self.tabs = []
+        self.tab_height: int = 32
 
-        self.tabs_count = 1
+        self.tab_size: Vec2i = Vec2i(32, self.tab_height)
 
-        self.tab_height = 32
+        self.size: Vec2i = Vec2i(320, 320)
 
-        self.tab_size = pygame.math.Vector2(32, self.tab_height)
+        self.background_color: Color = Color(75, 75, 75)
 
-        self.size = pygame.math.Vector2(320, 320)
+        self.tab_button_base_color: Color = Color(100, 100, 100)
+        self.tab_button_hover_color: Color = Color(150, 150, 150)
+        self.tab_button_selected_color: Color = Color(30, 30, 30)
 
-        self.background_color = pygame.Color(75, 75, 75)
-
-        self.tab_button_base_color = pygame.Color(100, 100, 100)
-        self.tab_button_hover_color = pygame.Color(150, 150, 150)
-        self.tab_button_selected_color = pygame.Color(30, 30, 30)
-
-        self.tab_button_font_size = 12
+        self.tab_button_font_size: int = 12
 
         self.current_tab = None
 
-        self.click_event = None
+        self.click_event: threading.Event
 
 
 
@@ -41,7 +41,7 @@ class TabsPanel(Node):
         else:
             self.tabs_count = len(self.tabs) + 1
 
-        self.tab_size = pygame.math.Vector2(self.size.x/self.tabs_count, self.tab_height)
+        self.tab_size = Vec2i(self.size.x/self.tabs_count, self.tab_height)
 
         new_tab_button = Button()
         new_tab_button.text = tab.name
@@ -66,7 +66,7 @@ class TabsPanel(Node):
             tab_button = tab["button"]
 
             tab_button.size = self.tab_size
-            tab_button.position = pygame.math.Vector2(self.position.x+i*self.tab_size.x, self.position.y)
+            tab_button.position = Vec2i(self.position.x+i*self.tab_size.x, self.position.y)
 
         if self.current_tab is None:
             self.tab_selected(new_tab_button)
@@ -83,7 +83,7 @@ class TabsPanel(Node):
 
 
     def render(self):
-        pygame.draw.rect(self.window, self.background_color, (self.position.x, self.position.y, self.size.x, self.size.y))
+        pygame.draw.rect(self.window, (self.background_color.r, self.background_color.g, self.background_color.b), (self.position.x, self.position.y, self.size.x, self.size.y))
 
         super().render()
 

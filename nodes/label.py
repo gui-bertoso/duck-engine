@@ -1,4 +1,5 @@
 import pygame
+from pygame import Color
 
 from nodes import Node
 
@@ -7,18 +8,16 @@ class Label(Node):
     def __init__(self):
         super().__init__()
 
-        self.text = ""
-        self.l_text = "LabelText"
+        self.text: str = ""
+        self.l_text: str = "LabelText"
 
-        self.font_size = 20
-        self.l_font_size = 0
+        self.font_size: int = 20
+        self.l_font_size: int = 0
 
-        self.color = (255, 255, 255)
+        self.color: Color = Color(255, 255, 255)
 
-        self.window = None
-
-        self.font = pygame.font.SysFont("Arial", self.font_size)
-        self.text_rendered = self.font.render(self.text, True, self.color)
+        self.font: pygame.font.Font = pygame.font.SysFont("Arial", self.font_size)
+        self.text_rendered: pygame.Surface = self.font.render(self.text, True, self.color)
 
     def update(self):
         if self.l_text != self.text or self.font_size != self.l_font_size:
@@ -38,4 +37,4 @@ class Label(Node):
     def render(self):
         super().render()
 
-        self.window.blit(self.text_rendered, self.position)
+        self.window.blit(self.text_rendered, (self.position.x, self.position.y))

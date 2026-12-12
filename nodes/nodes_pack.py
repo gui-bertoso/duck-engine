@@ -3,9 +3,9 @@ from enums import LogType
 
 class NodePack:
     def __init__(self):
-        self.nodes = []
+        self.nodes: list = []
 
-        self.name = "NodePack"
+        self.name: str = "NodePack"
 
     def render(self):
         for i in self.nodes:

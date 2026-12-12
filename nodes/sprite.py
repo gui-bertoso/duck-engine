@@ -7,8 +7,8 @@ from settings import NONE_ICON_PATH
 class Sprite(Node):
     def __init__(self):
         super().__init__()
-        self.texture = None
-        self.icon = pygame.image.load(NONE_ICON_PATH)
+        self.texture: pygame.Surface
+        self.icon: pygame.Surface = pygame.image.load(NONE_ICON_PATH)
 
     def update(self):
         pass

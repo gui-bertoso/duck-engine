@@ -2,9 +2,12 @@ import glob
 import json
 import locale
 import os
+import ctypes
 import tkinter
 from tkinter import filedialog
 from queue import Queue, Empty
+
+from custom_types import *
 
 import settings
 from enums import *
@@ -17,9 +20,10 @@ from nodes import *
 from settings import *
 from scene import *
 
+import win32pdh
 
-import pygame
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+import pygame
 
 import threading
 import platform
@@ -74,32 +78,38 @@ def print_log(message, type, indent=0):
 class Engine:
     def __init__(self):
 
-        self.process_thread = threading.Thread(target=self.runtime_processer)
-        self.inspector_profiler_dynamic_label = None
-        self.render_thread = None
+        self.process_thread: threading.Thread = threading.Thread(target=self.runtime_processer)
+        self.inspector_profiler_dynamic_label: Label
+        self.render_thread: threading.Thread
         self.cpu_cores = None
+
+
+        app_id = f"ducksoftwares.duckengine.dev.{ENGINE_VERSION}"
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+
         print_log(f"initializing pygame", LogType.Detail, 1)
         pygame.init()
         pygame.font.init()
 
 
         print_log(f"creating pygame window", LogType.Detail, 1)
-        self.window = None
+        self.window: pygame.Surface
         pygame.display.set_caption("Duck Engine")
+        pygame.display.set_icon(pygame.image.load("node_icons/engine_icon.png"))
 
 
         print_log(f"creating clocks", LogType.Detail, 1)
-        self.process_clock = pygame.time.Clock()
-        self.render_clock = pygame.time.Clock()
+        self.process_clock: pygame.time.Clock = pygame.time.Clock()
+        self.render_clock: pygame.time.Clock = pygame.time.Clock()
 
 
         print_log(f"creating events", LogType.Detail, 1)
-        self.close_event = threading.Event()
-        self.click_event = threading.Event()
+        self.close_event: threading.Event = threading.Event()
+        self.click_event: threading.Event = threading.Event()
 
 
         print_log(f"creating inspector variables", LogType.Detail, 1)
-        self.current_inspector_tab = 1
+        self.current_inspector_tab: int = 1
 
         self.tab_0 = None
         self.tab_1 = None
@@ -181,6 +191,8 @@ class Engine:
 
         self.current_scene = None
 
+        self.right_click_popup = None
+
 
         print_log(f"creating default fonts", LogType.Detail, 1)
         self.default_main_font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE)
@@ -194,10 +206,6 @@ class Engine:
         print_log(f"starting loading screen", LogType.Detail, 1)
         self.loading_screen()
 
-
-
-
-
     def create_scene_packs(self):
         print_log(f"creating nodes and node packs", LogType.Detail, 1)
         self.inspector_node_pack = NodePack()
@@ -206,7 +214,7 @@ class Engine:
         tp.window = self.window
         tp.size.y = WINDOW_BASE_HEIGHT
         tp.size.x = INSPECTOR_LEFT_PANEL_WIDTH
-        tp.position = pygame.math.Vector2(0, 0)
+        tp.position = Vec2i(0, 0)
         tp.click_event = self.click_event
 
         tp.add_tab(self.create_tab_0_node_pack())
@@ -215,8 +223,6 @@ class Engine:
         tp.add_tab(self.create_tab_3_node_pack())
 
         self.inspector_node_pack.add_node(tp)
-
-
 
     def create_tab_0_node_pack(self):
         n = NodePack()
@@ -235,20 +241,20 @@ class Engine:
 
         l = Label()
         l.window = self.window
-        l.position = pygame.math.Vector2(160, 40)
+        l.position = Vec2i(160, 40)
         l.text = "Properties"
         l.update_render_data()
 
         sl = ScrollableLabel()
         sl.window = self.window
-        sl.position = pygame.math.Vector2(20, 70)
+        sl.position = Vec2i(20, 70)
         sl.text = t_text
         sl.font_size = 16
         sl.update_render_data()
 
         sl2 = ScrollableLabel()
         sl2.window = self.window
-        sl2.position = pygame.math.Vector2(220, 70)
+        sl2.position = Vec2i(220, 70)
         sl2.text = bt_text
         sl2.font_size = 16
         sl2.update_render_data()
@@ -298,20 +304,20 @@ class Engine:
 
         l = Label()
         l.window = self.window
-        l.position = pygame.math.Vector2(160, 40)
+        l.position = Vec2i(160, 40)
         l.text = "Hardware"
         l.update_render_data()
 
         sl = ScrollableLabel()
         sl.window = self.window
-        sl.position = pygame.math.Vector2(20, 70)
+        sl.position = Vec2i(20, 70)
         sl.text = t_text
         sl.font_size = 16
         sl.update_render_data()
 
         sl2 = ScrollableLabel()
         sl2.window = self.window
-        sl2.position = pygame.math.Vector2(220, 70)
+        sl2.position = Vec2i(220, 70)
         sl2.text = bt_text
         sl2.font_size = 16
         sl2.update_render_data()
@@ -339,7 +345,7 @@ class Engine:
 
         l = Label()
         l.window = self.window
-        l.position = pygame.math.Vector2(160, 40)
+        l.position = Vec2i(160, 40)
         l.text = "Scene"
         l.update_render_data()
 
@@ -348,12 +354,12 @@ class Engine:
         ls_b.click_event = self.click_event
         ls_b.text = "Load Scene"
         ls_b.action = self.open_file_picker
-        ls_b.action_parameter = FilePickerMode.Load
-        ls_b.position = pygame.math.Vector2(40, 70)
-        ls_b.size = pygame.math.Vector2(320, 60)
-        ls_b.base_color = (100, 100, 100)
-        ls_b.hover_color = (50, 50, 50)
-        ls_b.pressed_color = (150, 150, 150)
+        ls_b.action_parameter = FilePickerMode.LoadScene
+        ls_b.position = Vec2i(40, 70)
+        ls_b.size = Vec2i(320, 60)
+        ls_b.base_color = Color(100, 100, 100)
+        ls_b.hover_color = Color(50, 50, 50)
+        ls_b.pressed_color = Color(150, 150, 150)
         ls_b.update_render_data()
 
         ss_b = Button()
@@ -361,12 +367,12 @@ class Engine:
         ss_b.click_event = self.click_event
         ss_b.text = "Save Scene"
         ss_b.action = self.open_file_picker
-        ss_b.action_parameter = FilePickerMode.Save
-        ss_b.position = pygame.math.Vector2(40, 160)
-        ss_b.size = pygame.math.Vector2(320, 60)
-        ss_b.base_color = (100, 100, 100)
-        ss_b.hover_color = (50, 50, 50)
-        ss_b.pressed_color = (150, 150, 150)
+        ss_b.action_parameter = FilePickerMode.SaveScene
+        ss_b.position = Vec2i(40, 160)
+        ss_b.size = Vec2i(320, 60)
+        ss_b.base_color = Color(100, 100, 100)
+        ss_b.hover_color = Color(50, 50, 50)
+        ss_b.pressed_color = Color(150, 150, 150)
         ss_b.update_render_data()
 
         n.add_node(l)
@@ -374,8 +380,6 @@ class Engine:
         n.add_node(ss_b)
 
         return n
-
-
 
     def create_tab_3_node_pack(self):
 
@@ -408,20 +412,20 @@ class Engine:
 
         l = Label()
         l.window = self.window
-        l.position = pygame.math.Vector2(160, 40)
+        l.position = Vec2i(160, 40)
         l.text = "Profiler"
         l.update_render_data()
 
         sl = ScrollableLabel()
         sl.window = self.window
-        sl.position = pygame.math.Vector2(20, 70)
+        sl.position = Vec2i(20, 70)
         sl.text = t_text
         sl.font_size = 16
         sl.update_render_data()
 
         sl2 = ScrollableLabel()
         sl2.window = self.window
-        sl2.position = pygame.math.Vector2(220, 70)
+        sl2.position = Vec2i(220, 70)
         sl2.text = bt_text
         sl2.font_size = 16
         sl2.update_render_data()
@@ -434,45 +438,51 @@ class Engine:
 
         return n
 
-
     def open_file_picker(self, mode: FilePickerMode):
         self.tkinter_root = tkinter.Tk()
         self.tkinter_root.withdraw()
 
-
-        if mode == FilePickerMode.Load:
-            try:
-                filedialog.askopenfilename(
-                    parent=self.tkinter_root,
-                    title="Load file",
-                    initialdir="my_scenes/",
-                    filetypes=[
-                        ("Duck Engine Scene", "*.des"),
-                        ("All Files", "*.*")
-                    ]
-                )
-            finally:
-                self.tkinter_root.destroy()
-                self.tkinter_root = None
-        else:
-            try:
-                filepath = filedialog.asksaveasfilename(
-                    parent=self.tkinter_root,
-                    title="Save file",
-                    initialdir="my_scenes/",
-                    initialfile="untitled",
-                    defaultextension=".des",
-                    filetypes=[
-                        ("Duck Engine Scene", "*.des"),
-                        ("All Files", "*.*")
-                    ]
-                )
-                file_template = """FILETYPE SCENE
-
+        match mode:
+            case FilePickerMode.LoadNodePack:
+                pass
+            case FilePickerMode.SaveNodePack:
+                pass
+            case FilePickerMode.LoadScene:
+                try:
+                    filepath = filedialog.askopenfilename(
+                        parent=self.tkinter_root,
+                        title="Load file",
+                        initialdir="my_scenes/",
+                        filetypes=[
+                            ("Duck Engine Scene", "*.des"),
+                            ("All Files", "*.*")
+                        ]
+                    )
+                    result = self.load_scene(filepath)
+                    if result[0] == SceneLoadState.SuccessfulLoaded:
+                        self.current_scene = result[1]
+                finally:
+                    self.tkinter_root.destroy()
+                    self.tkinter_root = None
+            case FilePickerMode.SaveScene:
+                try:
+                    filepath = filedialog.asksaveasfilename(
+                        parent=self.tkinter_root,
+                        title="Save file",
+                        initialdir="my_scenes/",
+                        initialfile="untitled",
+                        defaultextension=".des",
+                        filetypes=[
+                            ("Duck Engine Scene", "*.des"),
+                            ("All Files", "*.*")
+                        ]
+                    )
+                    file_template = """FILETYPE SCENE
+    
 scene_name -> my_scene_name
 scene_version -> my_scene_version
 scene_id -> my_scene_id
-
+    
 children -> {
     node -> {
         name ->
@@ -480,15 +490,13 @@ children -> {
         node -> RootNode
     }
 }
-                """
-                if filepath:
-                    with open(filepath, "w", encoding="utf-8") as f:
-                        f.write(file_template)
-            finally:
-                self.tkinter_root.destroy()
-                self.tkinter_root = None
-
-
+                    """
+                    if filepath:
+                        with open(filepath, "w", encoding="utf-8") as f:
+                            f.write(self.serialize_scene(self.current_scene))
+                finally:
+                    self.tkinter_root.destroy()
+                    self.tkinter_root = None
 
     def loading_screen(self):
         self.window = pygame.display.set_mode((WINDOW_LOADING_WIDTH, WINDOW_LOADING_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
@@ -521,7 +529,6 @@ children -> {
         print_log("starting engine runtime", LogType.Detail, 1)
         self.start()
 
-
     def start(self):
         print_log(f"creating main window", LogType.Detail, 1)
         self.window = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
@@ -532,6 +539,14 @@ children -> {
         print_log(f"starting sub runtime 0", LogType.Detail, 1)
         self.sub_runtime_0_thread = threading.Thread(target=self.sub_runtime_0)
         self.sub_runtime_0_thread.start()
+
+        self.right_click_popup = Popup()
+        self.right_click_popup.visible = False
+        self.right_click_popup.window = self.window
+        self.right_click_popup.size = Vec2i(120, 120)
+        self.right_click_popup.position = Vec2i(0, 0)
+        self.right_click_popup.color = (255, 0, 0)
+        self.right_click_popup.border_color = (0, 255, 0)
 
         print_log("initializing main runtime", LogType.Detail, 1)
         self.runtime()
@@ -573,15 +588,23 @@ children -> {
             if self.current_scene is not None:
                 self.current_scene.root_node.icon_draw()
                 self.current_scene.root_node.render()
-
+            else:
                 text = self.default_main_font.render("SCENE NOT LOADED", True, DEFAULT_FONT_COLOR)
-                self.window.blit(text, (WINDOW_BASE_WIDTH-INSPECTOR_LEFT_PANEL_WIDTH, WINDOW_BASE_HEIGHT))
+                self.window.blit(text, (WINDOW_BASE_WIDTH-INSPECTOR_LEFT_PANEL_WIDTH*1.2, WINDOW_BASE_HEIGHT/2))
 
             self.inspector_node_pack.render()
+            self.right_click_popup.render()
             pygame.display.flip()
 
             RENDER_RATE_COUNT = self.render_clock.get_fps()
             RUNTIME_RENDER_TIME = time.perf_counter() - all_start_time
+
+    def trigger_right_button_popup(self):
+        if not self.right_click_popup.visible:
+            self.right_click_popup.visible = True
+            self.right_click_popup.position = pygame.mouse.get_pos()
+            self.right_click_popup.add_option("HAPPY")
+            self.right_click_popup.add_option("SAD")
 
     def runtime_processer(self):
         global RUNTIME_PROCESS_TIME
@@ -613,6 +636,8 @@ children -> {
                     if event.button == 1:
                         self.click_event.set()
                         print("click")
+                    if event.button == 3:
+                        self.trigger_right_button_popup()
 
                 if self.can_resize_inspector_left_panel:
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -642,6 +667,7 @@ children -> {
                 RUNTIME_NODE_ICONS_DRAW_TIME = "SceneNotLoaded"
 
             self.inspector_node_pack.update()
+            self.right_click_popup.update(self.process_clock)
 
             TICK_RATE_COUNT = self.process_clock.get_fps()
             RUNTIME_PROCESS_TIME = time.perf_counter() - all_start_time
@@ -673,7 +699,6 @@ children -> {
 
         self.runtime_renderer()
 
-
     def get_hardware_data(self):
         asyncio.run(self.get_hardware_data_async())
 
@@ -686,6 +711,24 @@ children -> {
             used_video_memory = subprocess.run(["cat", paths[0]], text=True, capture_output=True, check=True)
             video_memory = float(used_video_memory.stdout) / (1024 ** 3)
             self.gpu_used_video_memory = round(video_memory, 2)
+        elif platform.system() == "Windows":
+            query = win32pdh.OpenQuery()
+            counter_path = r"\GPU Adapter Memory(*)\Dedicated Usage"
+            counter = win32pdh.AddCounter(query, counter_path)
+
+            win32pdh.CollectQueryData(query)
+            values_dictionary = win32pdh.GetFormattedCounterArray(counter, win32pdh.PDH_FMT_DOUBLE)
+            win32pdh.CloseQuery(query)
+
+            values = []
+            for i in values_dictionary:
+                v = values_dictionary[i]
+                values.append(v)
+
+            total_bytes = sum(values)
+            value_in_gb = total_bytes / (1024 ** 3)
+
+            self.gpu_used_video_memory = round(value_in_gb, 1)
         else:
             self.gpu_used_video_memory = -1
 
@@ -781,7 +824,8 @@ children -> {
                 return content["operational_system"]
         return None
 
-    def to_snake_case(self, name):
+    @staticmethod
+    def to_snake_case(name):
         name = re.sub(r"(.)([A-Z][a-z]+)", r"\1_\2", name)
         return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower()
 
@@ -897,7 +941,8 @@ children -> {
         except Exception as _e:
             print(f"error {_e}")
 
-    def read_hardware_data_cache(self):
+    @staticmethod
+    def read_hardware_data_cache():
         file_path = "cache/hdc.json"
         with open(file_path, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -935,6 +980,33 @@ children -> {
         t_file = open(SCENES_FOLDER_PATH + scene_name + SCENE_EXTENSION, "w+")
         t_file.write(file_template)
         t_file.close()
+
+
+    @staticmethod
+    def serialize_scene(_scene: Scene):
+        if hasattr(_scene, "scene_name"):
+            scene_name = _scene.scene_name
+        else:
+            scene_name = "None"
+        if hasattr(_scene, "scene_version"):
+            scene_version = _scene.scene_version
+        else:
+            scene_version = "None"
+        if hasattr(_scene, "scene_id"):
+            scene_id = _scene.scene_id
+        else:
+            scene_id = "None"
+
+        file_template = f"FILETYPE SCENE\n\nscene_name -> {scene_name}\nscene_version -> {scene_version}\nscene_id -> {scene_id}"
+        file_template += "\n\nchildren -> {\n"
+
+        if hasattr(_scene, "nodes"):
+            for child in _scene.nodes:
+                file_template += child.serialize_node(1)
+
+        file_template += "}"
+
+        return file_template
 
     @staticmethod
     def load_scene(scene_path):

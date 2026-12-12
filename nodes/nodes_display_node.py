@@ -1,28 +1,30 @@
+import threading
+
 import pygame
 
 from enums import LogType
+from nodes import *
+from custom_types import *
 from main import INSPECTOR_LEFT_PANEL_WIDTH, print_log
 from settings import DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE
 
 
-class NodesDisplayNode:
+class NodesDisplayNode(Node):
     def __init__(self):
-        self.name = ""
-        self.description = ""
-        self.icon = None
-        self.node = None
-        self.click_event = None
-        self.position = pygame.math.Vector2(0, 0)
-        self.size = pygame.math.Vector2(((INSPECTOR_LEFT_PANEL_WIDTH - 20) / 5) - 10,
-                                        ((INSPECTOR_LEFT_PANEL_WIDTH - 20) / 5) - 10)
-        self.base_color = (90, 90, 0)
-        self.hover_color = (120, 120, 0)
-        self.click_color = (60, 60, 250)
-        self.rect = None
-        self.parent = None
-        self.font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE)
-        self.window = None
-        self.is_preview_only = False
+        super().__init__()
+        self.description: str = ""
+        self.node: Node
+        self.click_event: threading.Event
+        self.position: Vec2i = Vec2i(0, 0)
+        self.size: Vec2i = Vec2i(((INSPECTOR_LEFT_PANEL_WIDTH - 20) / 5) - 10,((INSPECTOR_LEFT_PANEL_WIDTH - 20) / 5) - 10)
+        self.base_color: Color = Color(90, 90, 0)
+        self.hover_color: Color = Color(120, 120, 0)
+        self.click_color: Color = Color(60, 60, 250)
+        self.rect: pygame.Rect
+        self.parent: NodesDisplay
+        self.font: pygame.font.Font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE)
+        self.window: pygame.Surface
+        self.is_preview_only: bool = False
 
         self.image_render = None
 

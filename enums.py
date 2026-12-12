@@ -48,5 +48,7 @@ class HardwareCacheType(enum.Enum):
     DxVersion = 15
 
 class FilePickerMode(enum.Enum):
-    Save = 0
-    Load = 1
+    SaveScene = 0
+    LoadScene = 1
+    SaveNodePack = 2
+    LoadNodePack = 3

@@ -1,26 +1,31 @@
+import threading
+from concurrent.futures import thread
+
 import pygame
 
 from enums import LogType
+from nodes import Node
+from custom_types import *
 from nodes.nodes_display_node import NodesDisplayNode
 
 from main import INSPECTOR_LEFT_PANEL_WIDTH
 
 
-class NodesDisplay:
+class NodesDisplay(Node):
     def __init__(self):
+        super().__init__()
         global INSPECTOR_LEFT_PANEL_WIDTH
 
-        self.nodes = []
-        self.scroll_y = 0
-        self.window = None
-        self.rect = None
-        self.click_event = None
+        self.nodes: list = []
+        self.scroll_y: int = 0
+        self.rect: pygame.Rect
+        self.click_event: threading.Event
 
-        self.color = (30, 30, 30)
+        self.color: Color = Color(30, 30, 30)
 
-        self.position = pygame.math.Vector2(0, 0)
-        self.size = pygame.math.Vector2(120, 120)
-        self.node_size = pygame.math.Vector2((self.size.x / 5), (self.size.y / 5))
+        self.position: Vec2i = Vec2i(0, 0)
+        self.size: Vec2i = Vec2i(120, 120)
+        self.node_size: Vec2i = Vec2i(int(self.size.x / 5), int(self.size.y / 5))
 
     def update_rect_data(self):
         self.rect = pygame.Rect(self.position.x, self.position.y, self.size.x, self.size.y)

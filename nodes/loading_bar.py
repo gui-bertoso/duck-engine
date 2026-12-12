@@ -2,18 +2,19 @@ import sys
 import pygame
 from nodes.node import Node
 from settings import LOADING_ICON_PATH
+from custom_types import *
 
 
 class LoadingBar(Node):
     def __init__(self):
         super().__init__()
-        self.size = pygame.math.Vector2(10, 10)
-        self.max_value = 100
-        self.value = 50
+        self.size = Vec2i(10, 10)
+        self.max_value: int = 100
+        self.value: int = 50
 
-        self.base_color = (50, 50, 50)
-        self.fill_color = (150, 150, 150)
-        self.icon = pygame.image.load(LOADING_ICON_PATH)
+        self.base_color: Color = Color(50, 50, 50)
+        self.fill_color: Color = Color(150, 150, 150)
+        self.icon: pygame.Surface  = pygame.image.load(LOADING_ICON_PATH)
 
     def render(self):
         super().render()

@@ -12,7 +12,7 @@ from settings import SIMULATED_ENTITY_ICON_PATH
 class SimulatedEntity(Entity):
     def __init__(self):
         super().__init__()
-        self.sprite = Sprite()
+        self.sprite: Sprite = Sprite()
         self.target_reference = None
         self.controller = Controller()
         self.controller.parent = self

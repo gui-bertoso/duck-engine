@@ -8,6 +8,7 @@ class Scene:
     def __init__(self):
         self.window = None
         self.root_node = RootNode()
+        self.nodes = []
         self.nodes.append(self.root_node)
 
         self.scene_name = "Scene"

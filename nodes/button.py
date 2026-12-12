@@ -1,49 +1,52 @@
+import threading
+
 import pygame
 
 from enums import ButtonState
 from nodes import *
+from custom_types import *
 
 
 class Button(Node):
     def __init__(self):
         super().__init__()
 
-        self.base_color = pygame.Color(200, 0, 0)
-        self.hover_color = pygame.Color(200, 100, 100)
-        self.pressed_color = pygame.Color(70, 0, 0)
-        self.disabled_color = pygame.Color(70, 50, 50)
+        self.base_color: Color = Color(200, 0, 0)
+        self.hover_color: Color = Color(200, 100, 100)
+        self.pressed_color: Color = Color(70, 0, 0)
+        self.disabled_color: Color = Color(70, 50, 50)
 
-        self.text_base_color = pygame.Color(255, 255, 255)
-        self.text_hover_color = pygame.Color(100, 255, 100)
-        self.text_pressed_color = pygame.Color(100, 255, 100)
-        self.text_disabled_color = pygame.Color(100, 255, 100)
+        self.text_base_color: Color = Color(255, 255, 255)
+        self.text_hover_color: Color = Color(100, 255, 100)
+        self.text_pressed_color: Color = Color(100, 255, 100)
+        self.text_disabled_color: Color = Color(100, 255, 100)
 
-        self.font_size = 20
-        self.l_font_size = 0
+        self.font_size: int = 20
+        self.l_font_size: int = 0
 
-        self.font = pygame.font.SysFont("Arial", self.font_size)
+        self.font: pygame.font.Font = pygame.font.SysFont("Arial", self.font_size)
 
-        self.size = pygame.math.Vector2(32, 32)
-        self.l_size = pygame.math.Vector2(0, 0)
+        self.size: Vec2i = Vec2i(32, 32)
+        self.l_size: Vec2i = Vec2i(0, 0)
 
-        self.l_pos = pygame.math.Vector2(0, 0)
+        self.l_pos: Vec2i = Vec2i(0, 0)
 
         self.action = None
         self.action_parameter = None
 
-        self.state = ButtonState.Standard
+        self.state: ButtonState = ButtonState.Standard
 
-        self.disabled = False
+        self.disabled: bool = False
 
-        self.click_event = None
+        self.click_event: threading.Event
 
-        self.text = "ButtonName"
+        self.text: str = "ButtonName"
 
-        self.locked = False
+        self.locked: bool = False
 
-        self.l_text = ""
+        self.l_text: str = ""
 
-        self.rect = pygame.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
+        self.rect: pygame.Rect = pygame.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
 
     def update_render_data(self):
         self.rect = pygame.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
@@ -62,11 +65,11 @@ class Button(Node):
             case ButtonState.Hovered:
                 color = self.hover_color
 
-
-        pygame.draw.rect(self.window, color, self.rect)
-        text = self.font.render(self.text, True, self.text_base_color)
-        rect_pos = self.rect.center
-        self.window.blit(text, (rect_pos[0]-text.get_width()/2, rect_pos[1]-text.get_height()/2))
+        if self.rect != None and self.window != None:
+            pygame.draw.rect(self.window, (color.r, color.b, color.b), self.rect)
+            text = self.font.render(self.text, True, (self.text_base_color.r,self.text_base_color.g,self.text_base_color.b))
+            rect_pos = self.rect.center
+            self.window.blit(text, (rect_pos[0]-text.get_width()/2, rect_pos[1]-text.get_height()/2))
 
     def update(self):
         if self.disabled:

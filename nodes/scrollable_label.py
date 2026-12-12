@@ -5,10 +5,10 @@ class ScrollableLabel(Label):
     def __init__(self):
         super().__init__()
 
-        self.lines_count = 0
-        self.lines = []
+        self.lines_count: int = 0
+        self.lines: list = []
 
-        self.chars_per_line = 40
+        self.chars_per_line: int = 40
 
         self.update_render_data()
 

@@ -1,6 +1,7 @@
 import sys
 
 import pygame
+from custom_types import *
 
 from nodes.node import Node
 from settings import GRAPH_ICON_PATH
@@ -9,13 +10,13 @@ from settings import GRAPH_ICON_PATH
 class GraphNode(Node):
     def __init__(self):
         super().__init__()
-        self.max_points = 100
-        self.values = []
-        self.size = pygame.math.Vector2(100, 100)
+        self.max_points: int = 100
+        self.values: list = []
+        self.size: Vec2i = Vec2i(100, 100)
 
-        self.line_color = (255, 255, 255)
-        self.ram_usage_kb = sys.getsizeof(self) / 1024
-        self.icon = pygame.image.load(GRAPH_ICON_PATH)
+        self.line_color: Color = Color(255, 255, 255)
+        #self.ram_usage_kb = sys.getsizeof(self) / 1024
+        self.icon: pygame.Surface = pygame.image.load(GRAPH_ICON_PATH)
 
     def add_value(self, value):
         self.values.append(value)
