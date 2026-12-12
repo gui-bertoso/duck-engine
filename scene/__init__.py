@@ -7,7 +7,6 @@ from settings import ENGINE_VERSION
 class Scene:
     def __init__(self):
         self.window = None
-        self.nodes = []
         self.root_node = RootNode()
         self.nodes.append(self.root_node)
 

@@ -6,3 +6,11 @@ __pycache__/
 *.egg-info/
 .idea/
 .vs/
+
+# Added during migration
+cache/duck_engine/
+.venv/
+venv/
+.env
+*.pem
+*.key

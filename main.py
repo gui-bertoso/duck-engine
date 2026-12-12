@@ -2,6 +2,8 @@ import glob
 import json
 import locale
 import os
+import tkinter
+from tkinter import filedialog
 
 import settings
 from enums import *
@@ -164,6 +166,9 @@ class Engine:
         self.total_memory_amount = 0
         self.used_memory_amount = 0
 
+        self.tkinter_root = tkinter.Tk()
+        self.tkinter_root.withdraw()
+
         self.hardware_data_getter_thread = threading.Thread(target=self.get_hardware_data, daemon=True)
 
         print_log(f"creating loading screen variables", LogType.Detail, 1)
@@ -273,10 +278,10 @@ class Engine:
             "",
             f"{self.gpu_name}",
             f"{self.gpu_total_video_memory}",
-            f"{self.gpu_used_video_memory}",
+            f"{self.gpu_used_video_memory}GB",
             "",
-            f"{self.total_memory_amount}",
-            f"{self.used_memory_amount}",
+            f"{self.total_memory_amount}GB",
+            f"{self.used_memory_amount}GB",
         ]
 
         t_text = ""
@@ -339,6 +344,7 @@ class Engine:
         ls_b.window = self.window
         ls_b.click_event = self.click_event
         ls_b.text = "Load Scene"
+        ls_b.action_parameter = self.open_file_picker(FilePickerMode.Load)
         ls_b.position = pygame.math.Vector2(40, 70)
         ls_b.size = pygame.math.Vector2(320, 60)
         ls_b.base_color = (100, 100, 100)
@@ -350,6 +356,7 @@ class Engine:
         ss_b.window = self.window
         ss_b.click_event = self.click_event
         ss_b.text = "Save Scene"
+        ss_b.action_parameter = self.open_file_picker(FilePickerMode.Save)
         ss_b.position = pygame.math.Vector2(40, 160)
         ss_b.size = pygame.math.Vector2(320, 60)
         ss_b.base_color = (100, 100, 100)
@@ -420,6 +427,23 @@ class Engine:
 
         return n
 
+
+    def open_file_picker(self, mode: FilePickerMode):
+        file_path = tkinter.filedialog.askopenfilename(
+            title="Select a file",
+            initialdir="/",
+            filetypes=[("Text Files", "*.txt"), ("All Files", "*.*")]
+        )
+
+        if file_path:
+            print(f"Selected file: {file_path}")
+            return "BBB"
+        else:
+            print("No file selected")
+            return "AAA"
+
+
+
     def loading_screen(self):
         self.window = pygame.display.set_mode((WINDOW_LOADING_WIDTH, WINDOW_LOADING_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
@@ -476,6 +500,7 @@ class Engine:
             self.hardware_data_getter_thread.join()
         if self.render_thread.is_alive():
             self.render_thread.join()
+        self.tkinter_root.destroy()
 
     def sub_runtime_0(self):
         try:
