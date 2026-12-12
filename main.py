@@ -4,6 +4,7 @@ import locale
 import os
 import tkinter
 from tkinter import filedialog
+from queue import Queue, Empty
 
 import settings
 from enums import *
@@ -146,6 +147,8 @@ class Engine:
         self.nodes_display = None
 
         self.sub_runtime_0_thread = None
+
+        self.event_queue = Queue()
 
         self.inspector_max_right_width = INSPECTOR_LEFT_PANEL_WIDTH * 2
 
@@ -436,11 +439,54 @@ class Engine:
         self.tkinter_root = tkinter.Tk()
         self.tkinter_root.withdraw()
 
-        try:
-            return filedialog.askopenfilename(parent=self.tkinter_root)
-        finally:
-            self.tkinter_root.destroy()
-            self.tkinter_root = None
+
+        if mode == FilePickerMode.Load:
+            try:
+                filedialog.askopenfilename(
+                    parent=self.tkinter_root,
+                    title="Load file",
+                    initialdir="my_scenes/",
+                    filetypes=[
+                        ("Duck Engine Scene", "*.des"),
+                        ("All Files", "*.*")
+                    ]
+                )
+            finally:
+                self.tkinter_root.destroy()
+                self.tkinter_root = None
+        else:
+            try:
+                filepath = filedialog.asksaveasfilename(
+                    parent=self.tkinter_root,
+                    title="Save file",
+                    initialdir="my_scenes/",
+                    initialfile="untitled",
+                    defaultextension=".des",
+                    filetypes=[
+                        ("Duck Engine Scene", "*.des"),
+                        ("All Files", "*.*")
+                    ]
+                )
+                file_template = """FILETYPE SCENE
+
+scene_name -> my_scene_name
+scene_version -> my_scene_version
+scene_id -> my_scene_id
+
+children -> {
+    node -> {
+        name ->
+        id -> 96746112644972
+        node -> RootNode
+    }
+}
+                """
+                if filepath:
+                    with open(filepath, "w", encoding="utf-8") as f:
+                        f.write(file_template)
+            finally:
+                self.tkinter_root.destroy()
+                self.tkinter_root = None
 
 
 
@@ -520,8 +566,7 @@ class Engine:
             self.render_clock.tick(FRAME_RATE)
 
             for _ev in pygame.event.get():
-                if _ev.type == pygame.QUIT:
-                    self.close_event.set()
+                self.event_queue.put(_ev)
 
             self.window.fill(BACKGROUND_COLOR)
 
@@ -556,13 +601,19 @@ class Engine:
 
             start_time = time.perf_counter()
             self.click_event.clear()
-            for event in pygame.event.get():
+            while True:
+                try:
+                    event = self.event_queue.get_nowait()
+                except Empty:
+                    break
+
                 if event.type == pygame.QUIT:
                     self.close_event.set()
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1:
                         self.click_event.set()
                         print("click")
+
                 if self.can_resize_inspector_left_panel:
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         if self.inspector_right_width is not None and event.pos is not None and abs(event.pos[0] - self.inspector_right_width) <= 5:

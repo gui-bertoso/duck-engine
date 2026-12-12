@@ -81,9 +81,9 @@ class Button(Node):
 
         if self.rect.collidepoint(pygame.mouse.get_pos()):
             self.state = ButtonState.Hovered
-            print("KKKKKKK")
             if self.click_event is not None:
                 if self.click_event.is_set():
+                    print("CLICK DETECTED")
                     self.state = ButtonState.Clicked
                     if self.action is not None:
                         if self.action_parameter is not None:
