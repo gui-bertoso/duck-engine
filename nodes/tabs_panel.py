@@ -71,6 +71,9 @@ class TabsPanel(Node):
         if self.current_tab is None:
             self.tab_selected(new_tab_button)
 
+        if self.current_tab is None:
+            self.tab_selected(new_tab_button)
+
     def tab_selected(self, tab: Button):
         if self.current_tab is not None:
             self.current_tab["button"].locked = False
