@@ -29,8 +29,8 @@ class Node(EmptyNode):
     def icon_draw(self):
         for child in self.children:
             child.icon_draw()
-        if self.window is not None:
-            self.window.blit(self.icon, (self.position.x, self.position.y))
+        #if self.window:
+            #self.window.blit(self.icon, (self.position.x, self.position.y))
 
     def serialize_node(self, depth=0)->str:
         indent = "    " * depth

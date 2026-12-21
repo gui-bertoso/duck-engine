@@ -1,0 +1,14 @@
+FILETYPE SCENE
+
+scene_name -> None
+scene_version -> None
+scene_id -> None
+
+children -> {
+    node -> {
+        name ->
+        id -> 96746112644972
+        node -> RootNode
+        children -> {}
+    }
+}

@@ -1,6 +1,9 @@
+import threading
+
 from nodes import Node, Button
 import pygame
 from custom_types import *
+from custom_functions import clamp
 
 
 class Popup(Node):
@@ -11,12 +14,12 @@ class Popup(Node):
         self.border_color = Color(100, 100, 100)
         self.border_width: int = 2
         self.visible: bool = True
+        self.click_event: threading.Event
 
         self.timeout: float = 2000.0
         self.timeout_counter: float = 0.0
 
         self.options: list = []
-        self.options_count: int = 0
 
     def clear_options(self):
         self.options.clear()
@@ -25,33 +28,38 @@ class Popup(Node):
     def add_option(self, text, action=None):
         self.options_count = len(self.options)
         b = Button()
+        b.click_event = self.click_event
         b.window = self.window
-        b.size.x = self.size.x
-        if self.size.y != 0 and self.options_count+1 != 0:
-            print(self.size.y / (self.options_count+1))
-
-            b.size.y = self.size.y / (self.options_count+1)
-        else:
-            b.size.y = self.size.y
         b.text = text
-        if action != None:
-            b.action = action
-        b.update_render_data()
-        b.position = self.position
+        b.base_color = self.color
+
+
+        b.hover_color = Color(clamp(self.color.r + 50, 0, 255),clamp(self.color.g + 50, 0, 255),clamp(self.color.b + 50, 0, 255))
+        b.pressed_color = Color(clamp(self.color.r - 50, 0, 255),clamp(self.color.g - 50, 0, 255),clamp(self.color.b - 50, 0, 255))
+        b.size = Vec2i(self.size.x, 30)
+
         self.options.append(b)
+        self.options_count = len(self.options)
+        self.update_options_position()
+
 
     def update_options_position(self):
-        for obj in self.options:
-            obj.position = self.position
-            obj.update_render_data()
+        offset_y = 0
+
+        for button in self.options:
+            button.position = Vec2i(self.position.x, self.position.y + offset_y)
+
+            offset_y += button.size.y
+            button.update_render_data()
+        self.size.y = offset_y
 
 
     def render(self):
         super().render()
 
         if self.visible:
-            pygame.draw.rect(self.window, self.border_color, (self.position.x-self.border_width/2, self.position.y-self.border_width/2, self.size.x+self.border_width, self.size.y+self.border_width), self.border_width)
-            pygame.draw.rect(self.window, self.color, (self.position.x, self.position.y, self.size.x, self.size.y))
+            pygame.draw.rect(self.window, (self.border_color.r, self.border_color.g, self.border_color.b), (self.position.x-self.border_width/2, self.position.y-self.border_width/2, self.size.x+self.border_width, self.size.y+self.border_width), self.border_width)
+            pygame.draw.rect(self.window, (self.color.r, self.color.g, self.color.b), (self.position.x, self.position.y, self.size.x, self.size.y))
 
             for i in self.options:
                 i.render()

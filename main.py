@@ -87,28 +87,23 @@ class Engine:
         app_id = f"ducksoftwares.duckengine.dev.{ENGINE_VERSION}"
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
 
-        print_log(f"initializing pygame", LogType.Detail, 1)
         pygame.init()
         pygame.font.init()
 
 
-        print_log(f"creating pygame window", LogType.Detail, 1)
         self.window: pygame.Surface
         pygame.display.set_caption("Duck Engine")
         pygame.display.set_icon(pygame.image.load("node_icons/engine_icon.png"))
 
 
-        print_log(f"creating clocks", LogType.Detail, 1)
         self.process_clock: pygame.time.Clock = pygame.time.Clock()
         self.render_clock: pygame.time.Clock = pygame.time.Clock()
 
 
-        print_log(f"creating events", LogType.Detail, 1)
         self.close_event: threading.Event = threading.Event()
         self.click_event: threading.Event = threading.Event()
 
 
-        print_log(f"creating inspector variables", LogType.Detail, 1)
         self.current_inspector_tab: int = 1
 
         self.tab_0 = None
@@ -140,9 +135,6 @@ class Engine:
         self.inspector_node_pack = None
 
         self.nodes = [
-            Controller,
-            EmptyNode,
-            Entity,
             GraphNode,
             LoadingBar,
             Node,
@@ -162,8 +154,6 @@ class Engine:
 
         self.inspector_max_right_width = INSPECTOR_LEFT_PANEL_WIDTH * 2
 
-
-        print_log(f"creating hardware variables", LogType.Detail, 1)
         self.cpu_count = 0
         self.cpu_threads = 0
         self.cpu_name = ""
@@ -184,30 +174,22 @@ class Engine:
 
         self.hardware_data_getter_thread = threading.Thread(target=self.get_hardware_data, daemon=True)
 
-        print_log(f"creating loading screen variables", LogType.Detail, 1)
         self.ready = False
         self.ready_percentage = 0
 
 
         self.current_scene = None
 
-        self.right_click_popup = None
+        self.right_click_popup: Popup
 
-
-        print_log(f"creating default fonts", LogType.Detail, 1)
         self.default_main_font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE)
         self.default_title_font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_TITLE_FONT_SIZE)
 
-
-        print_log(f"starting hardware getter thread", LogType.Detail, 1)
         self.hardware_data_getter_thread.start()
 
-
-        print_log(f"starting loading screen", LogType.Detail, 1)
         self.loading_screen()
 
     def create_scene_packs(self):
-        print_log(f"creating nodes and node packs", LogType.Detail, 1)
         self.inspector_node_pack = NodePack()
 
         tp = TabsPanel()
@@ -526,35 +508,28 @@ children -> {
             if self.ready:
                 break
 
-        print_log("starting engine runtime", LogType.Detail, 1)
         self.start()
 
     def start(self):
-        print_log(f"creating main window", LogType.Detail, 1)
         self.window = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
-        print_log(f"creating inspector node packs", LogType.Detail, 1)
         self.create_scene_packs()
 
-        print_log(f"starting sub runtime 0", LogType.Detail, 1)
         self.sub_runtime_0_thread = threading.Thread(target=self.sub_runtime_0)
         self.sub_runtime_0_thread.start()
 
         self.right_click_popup = Popup()
         self.right_click_popup.visible = False
         self.right_click_popup.window = self.window
-        self.right_click_popup.size = Vec2i(120, 120)
+        self.right_click_popup.size = Vec2i(200, 120)
         self.right_click_popup.position = Vec2i(0, 0)
-        self.right_click_popup.color = (255, 0, 0)
-        self.right_click_popup.border_color = (0, 255, 0)
+        self.right_click_popup.color = Color(155, 155, 155)
+        self.right_click_popup.border_color = Color(255, 255, 255)
 
-        print_log("initializing main runtime", LogType.Detail, 1)
         self.runtime()
 
-        print_log("quitting modules", LogType.Detail, 1)
         pygame.quit()
 
-        print_log(f"joining alive threads", LogType.Detail, 1)
         if self.sub_runtime_0_thread.is_alive():
             self.sub_runtime_0_thread.join()
         if self.hardware_data_getter_thread.is_alive():
@@ -572,7 +547,6 @@ children -> {
     def runtime_renderer(self):
         global RUNTIME_RENDER_TIME
         global RENDER_RATE_COUNT
-        print_log(f"creating main window", LogType.Detail, 1)
 
         while not self.close_event.is_set():
 
@@ -601,10 +575,13 @@ children -> {
 
     def trigger_right_button_popup(self):
         if not self.right_click_popup.visible:
+            self.right_click_popup.click_event = self.click_event
             self.right_click_popup.visible = True
-            self.right_click_popup.position = pygame.mouse.get_pos()
-            self.right_click_popup.add_option("HAPPY")
-            self.right_click_popup.add_option("SAD")
+            self.right_click_popup.position = Vec2i(pygame.mouse.get_pos()[0], pygame.mouse.get_pos()[1])
+            self.right_click_popup.clear_options()
+
+            for node in self.nodes:
+                self.right_click_popup.add_option(node.__name__)
 
     def runtime_processer(self):
         global RUNTIME_PROCESS_TIME
@@ -637,7 +614,8 @@ children -> {
                         self.click_event.set()
                         print("click")
                     if event.button == 3:
-                        self.trigger_right_button_popup()
+                        if self.current_scene:
+                            self.trigger_right_button_popup()
 
                 if self.can_resize_inspector_left_panel:
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -692,9 +670,6 @@ children -> {
         self.inspector_profiler_dynamic_label.update_render_data()
 
     def runtime(self):
-
-        print_log(f"starting main loop", LogType.Detail, 1)
-
         self.process_thread.start()
 
         self.runtime_renderer()
@@ -736,9 +711,6 @@ children -> {
         self.used_memory_amount = round(psutil.virtual_memory().used / (1024 ** 3), 2)
 
     async def get_hardware_data_async(self):
-        print_log("getting hardware data", LogType.Detail, 1)
-
-        print_log("getting cpu data", LogType.Detail, 2)
         self.ready_percentage += 7.7
         self.cpu_cores = await self.hardware_getter(HardwareCacheType.ProcessorCores)
         self.ready_percentage += 7.7
@@ -747,7 +719,6 @@ children -> {
         self.cpu_name = await self.hardware_getter(HardwareCacheType.Processor)
         self.ready_percentage += 7.7
 
-        print_log("getting system data", LogType.Detail, 2)
         self.os_name = await self.hardware_getter(HardwareCacheType.OperatingSystem)
         self.ready_percentage += 7.7
         self.os_arch = await self.hardware_getter(HardwareCacheType.SystemType)
@@ -755,17 +726,13 @@ children -> {
         self.os_version = platform.version()
         self.ready_percentage += 7.7
 
-        print_log("getting memory data", LogType.Detail, 2)
         self.total_memory_amount = round(psutil.virtual_memory().total / (1024 ** 3))
         self.ready_percentage += 7.7
         self.update_used_memory()
         self.ready_percentage += 7.7
 
-        print_log("preparing to get gpus data", LogType.Detail, 2)
-
         self.ready_percentage += 7.7
 
-        print_log("getting main gpu data", LogType.Detail, 3)
         self.gpu_name = await self.hardware_getter(HardwareCacheType.GpuName)
         self.ready_percentage += 7.7
 
@@ -775,24 +742,18 @@ children -> {
         self.update_used_video_memory()
         self.ready_percentage += 7.7
 
-        print_log("hardware data got", LogType.Detail, 1)
         self.ready = True
 
     async def hardware_getter(self, data_type:HardwareCacheType):
-        print_log("locating hardware data cache", LogType.Detail, 2)
         local_app_data = "cache"
         engine_cache = os.path.join(local_app_data, "duck_engine")
 
         if not os.path.isdir(engine_cache):
-            print_log("cache folder not found, creating", LogType.Detail, 3)
             os.mkdir(engine_cache)
 
         if not os.path.exists(engine_cache + "/hardware_data_cache.json"):
-            print_log("cache file not found, creating", LogType.Detail, 3)
             os.open(engine_cache + "/hardware_data_cache.json", os.O_CREAT)
             self.create_hardware_data_cache()
-
-        print_log("all right to ready cache", LogType.Detail, 3)
 
         content = self.read_hardware_data_cache()
         match data_type:
@@ -1008,8 +969,7 @@ children -> {
 
         return file_template
 
-    @staticmethod
-    def load_scene(scene_path):
+    def load_scene(self, scene_path):
         if not scene_path:
             return [SceneLoadState.PathIsNone, None]
         if not scene_path.endswith(SCENE_EXTENSION):
@@ -1031,6 +991,7 @@ children -> {
         print(extracted_datas)
 
         loaded_scene = Scene()
+        loaded_scene.window = self.window
         try:
             loaded_scene.scene_name = extracted_datas["scene_name"]
         except KeyError:
@@ -1044,7 +1005,7 @@ children -> {
         except KeyError:
             loaded_scene.scene_id = "NotFound"
 
-        print(loaded_scene)
+        print("SCENE LOADED: -> " + str(loaded_scene))
         return [SceneLoadState.SuccessfulLoaded, loaded_scene]
 
 
