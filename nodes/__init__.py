@@ -18,3 +18,4 @@ from .nodes_pack import NodePack
 from .tabs_panel import TabsPanel
 from .scrollable_label import ScrollableLabel
 from .popup import Popup
+from .tree_view import TreeView

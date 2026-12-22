@@ -13,6 +13,7 @@ class SimulatedEntity(Entity):
     def __init__(self):
         super().__init__()
         self.sprite: Sprite = Sprite()
+        self.name: str = "SimulatedEntity"
         self.target_reference = None
         self.controller = Controller()
         self.controller.parent = self

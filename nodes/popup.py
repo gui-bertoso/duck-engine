@@ -15,6 +15,7 @@ class Popup(Node):
         self.border_width: int = 2
         self.visible: bool = True
         self.click_event: threading.Event
+        self.name: str = "Popup"
 
         self.timeout: float = 2000.0
         self.timeout_counter: float = 0.0
@@ -31,6 +32,7 @@ class Popup(Node):
         b.click_event = self.click_event
         b.window = self.window
         b.text = text
+        b.action = action
         b.base_color = self.color
 
 
@@ -67,7 +69,7 @@ class Popup(Node):
     def update(self, clock=""):
         super().update()
 
-        if clock != "":
+        if clock != "" and self.visible:
             self.timeout_counter += clock.get_time()
             if self.timeout_counter >= self.timeout:
                 self.timeout_counter = 0.0

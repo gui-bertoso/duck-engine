@@ -10,6 +10,7 @@ class ScrollableLabel(Label):
 
         self.chars_per_line: int = 40
 
+        self.name: str = "ScrollableLabel"
         self.update_render_data()
 
     def render(self):

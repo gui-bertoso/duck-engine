@@ -13,6 +13,7 @@ class TabsPanel(Node):
         super().__init__()
         self.tabs: list = []
 
+        self.name: str = "TabsPanel"
         self.tabs_count: int = 1
 
         self.tab_height: int = 32

@@ -7,7 +7,8 @@ from settings import NODE_ICON_PATH
 class Node(EmptyNode):
     def __init__(self):
         super().__init__()
-        self.window: pygame.Surface
+        self.window: pygame.Surface | None = None
+        self.name: str = "Node"
         self.children: list = []
         self.position: Vec2i = Vec2i()
         self.icon: pygame.Surface = pygame.image.load(NODE_ICON_PATH)
@@ -29,8 +30,8 @@ class Node(EmptyNode):
     def icon_draw(self):
         for child in self.children:
             child.icon_draw()
-        #if self.window:
-            #self.window.blit(self.icon, (self.position.x, self.position.y))
+        if self.window:
+            self.window.blit(self.icon, (self.position.x, self.position.y))
 
     def serialize_node(self, depth=0)->str:
         indent = "    " * depth
@@ -47,3 +48,9 @@ class Node(EmptyNode):
 
         result += f"{indent}}}\n"
         return result
+
+    def get_icon_rect(self):
+        return self.icon.get_rect(topleft=(self.position.x, self.position.y))
+
+    def is_hovered(self):
+        return self.get_icon_rect().collidepoint(pygame.mouse.get_pos())

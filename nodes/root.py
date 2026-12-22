@@ -8,3 +8,4 @@ class RootNode(Node):
         super().__init__()
         self.icon: pygame.Surface = pygame.image.load(ROOT_ICON_PATH)
         self.children: list = []
+        self.name: str = "RootNode"

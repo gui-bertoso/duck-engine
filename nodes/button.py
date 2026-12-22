@@ -11,6 +11,8 @@ class Button(Node):
     def __init__(self):
         super().__init__()
 
+        self.name: str = "Button"
+
         self.base_color: Color = Color(200, 0, 0)
         self.hover_color: Color = Color(200, 100, 100)
         self.pressed_color: Color = Color(70, 0, 0)

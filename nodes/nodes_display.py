@@ -16,6 +16,7 @@ class NodesDisplay(Node):
         super().__init__()
         global INSPECTOR_LEFT_PANEL_WIDTH
 
+        self.name: str = "NodesDisplay"
         self.nodes: list = []
         self.scroll_y: int = 0
         self.rect: pygame.Rect

@@ -5,7 +5,9 @@ import os
 import ctypes
 import tkinter
 from tkinter import filedialog
+import functools
 from queue import Queue, Empty
+from zoneinfo import reset_tzpath
 
 from custom_types import *
 
@@ -77,6 +79,10 @@ def print_log(message, type, indent=0):
 
 class Engine:
     def __init__(self):
+
+        self.inspector_property_names = None
+        self.inspector_property_values = None
+        self.scene_tree = None
 
         self.process_thread: threading.Thread = threading.Thread(target=self.runtime_processer)
         self.inspector_profiler_dynamic_label: Label
@@ -177,8 +183,9 @@ class Engine:
         self.ready = False
         self.ready_percentage = 0
 
+        self.node_properties_node_pack = None
 
-        self.current_scene = None
+        self.current_scene = Scene()
 
         self.right_click_popup: Popup
 
@@ -199,6 +206,7 @@ class Engine:
         tp.position = Vec2i(0, 0)
         tp.click_event = self.click_event
 
+        tp.add_tab(self.create_tab_4_node_pack())
         tp.add_tab(self.create_tab_0_node_pack())
         tp.add_tab(self.create_tab_1_node_pack())
         tp.add_tab(self.create_tab_2_node_pack())
@@ -209,8 +217,13 @@ class Engine:
     def create_tab_0_node_pack(self):
         n = NodePack()
         n.name = f"Node"
-        a = list(vars(Button()).keys())
-        b = list(vars(Button()).values())
+
+        node = self.scene_tree.selected
+
+        properties = vars(node) if node is not None else {}
+
+        a = list(properties.keys())
+        b = list(properties.values())
 
         t_text = ""
         for i2 in a:
@@ -245,7 +258,28 @@ class Engine:
         n.add_node(sl)
         n.add_node(sl2)
 
-        return n
+        self.inspector_property_names = sl
+        self.inspector_property_values = sl2
+        self.node_properties_node_pack = n
+
+        return self.node_properties_node_pack
+
+    def update_tab_0_node_pack(self):
+        node = self.scene_tree.selected
+
+        properties = vars(node) if node is not None else {}
+
+        items = list(properties.items())
+
+        names = "\n".join(str(key) for key, _ in items)
+
+        values = "\n".join(self.parse_property_value(value) for _, value in items)
+
+        self.inspector_property_names.text = names
+        self.inspector_property_names.update_render_data()
+
+        self.inspector_property_values.text = values
+        self.inspector_property_values.update_render_data()
 
     def create_tab_1_node_pack(self):
         n = NodePack()
@@ -420,6 +454,30 @@ class Engine:
 
         return n
 
+    def create_tab_4_node_pack(self):
+
+        n = NodePack()
+        n.name = f"Scene Tree"
+
+        l = Label()
+        l.window = self.window
+        l.position = Vec2i(160, 40)
+        l.text = "Scene Tree"
+        l.update_render_data()
+
+        tv = TreeView()
+        tv.window = self.window
+        tv.position = Vec2i(30, 70)
+        tv.click_event = self.click_event
+        tv.set_scene(self.current_scene)
+
+        self.scene_tree = tv
+
+        n.add_node(l)
+        n.add_node(tv)
+
+        return n
+
     def open_file_picker(self, mode: FilePickerMode):
         self.tkinter_root = tkinter.Tk()
         self.tkinter_root.withdraw()
@@ -510,6 +568,21 @@ children -> {
 
         self.start()
 
+    def pick_node(self, node, pos):
+        for child in reversed(node.children):
+            result = self.pick_node(child, pos)
+
+            if result is not None:
+                return result
+
+        rect = node.get_icon_rect()
+
+        if rect.collidepoint(pos):
+            return node
+
+        return None
+
+
     def start(self):
         self.window = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
@@ -581,7 +654,29 @@ children -> {
             self.right_click_popup.clear_options()
 
             for node in self.nodes:
-                self.right_click_popup.add_option(node.__name__)
+                self.right_click_popup.add_option(node.__name__, functools.partial(self.instance_node, node))
+
+    def instance_node(self, node):
+        a = node()
+        a.window = self.window
+        a.position = self.right_click_popup.position
+
+        parent = self.scene_tree.selected
+        if parent is None:
+            parent = self.current_scene.root_node
+        parent.add_child(a)
+
+        print("node added to scene -> " + str(a))
+
+        self.right_click_popup.timeout_counter = 0.0
+        self.right_click_popup.visible = False
+
+        self.update_scene_tree()
+
+    def update_scene_tree(self):
+        self.scene_tree.items.clear()
+        self.scene_tree.update_scene(self.current_scene)
+
 
     def runtime_processer(self):
         global RUNTIME_PROCESS_TIME
@@ -612,7 +707,17 @@ children -> {
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1:
                         self.click_event.set()
+
                         print("click")
+
+                        if self.current_scene is not None:
+                            if event.pos[0] > INSPECTOR_LEFT_PANEL_WIDTH + 5:
+                                node = self.pick_node(self.current_scene.root_node, event.pos)
+                                if node is not None:
+                                    self.scene_tree.selected = node
+                                    self.update_tab_0_node_pack()
+                                    print("SELECTED NODE -> " + str(node))
+
                     if event.button == 3:
                         if self.current_scene:
                             self.trigger_right_button_popup()

@@ -10,6 +10,7 @@ class Rect(Node):
         self.color: Color = Color(255, 0, 0)
         self.border_color: Color = Color(0, 0, 0)
         self.border_width: int = 3
+        self.name: str = "Rect"
 
         self.l_size: Vec2i = Vec2i(0, 0)
         self.l_pos: Vec2i = Vec2i(0, 0)

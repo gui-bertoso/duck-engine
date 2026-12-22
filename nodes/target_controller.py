@@ -14,6 +14,7 @@ class TargetController:
             best_weights = []
         self.parent = None
 
+        self.name: str = "TargetController"
         self.weights = []
         self.bias = 0.1
 

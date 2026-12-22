@@ -14,6 +14,9 @@ class Controller(EmptyNode):
             best_weights = []
         self.parent = None
 
+
+        self.name: str = "Controller"
+
         self.weights = []
         self.bias = 0.1
 

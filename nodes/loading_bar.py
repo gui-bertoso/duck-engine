@@ -11,6 +11,7 @@ class LoadingBar(Node):
         self.size = Vec2i(10, 10)
         self.max_value: int = 100
         self.value: int = 50
+        self.name: str = "LoadingBar"
 
         self.base_color: Color = Color(50, 50, 50)
         self.fill_color: Color = Color(150, 150, 150)

@@ -1,0 +1,38 @@
+FILETYPE SCENE
+
+scene_name -> None
+scene_version -> None
+scene_id -> None
+
+children -> {
+    node -> {
+        name -> RootNode
+        id -> 26662561449253
+        node -> RootNode
+        node -> {
+            name -> Node
+            id -> 3810031682515
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 65220113486870
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 76644130895861
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 97335417302397
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 87180037372623
+            node -> Node
+        }
+    }
+}

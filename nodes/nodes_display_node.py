@@ -14,6 +14,7 @@ class NodesDisplayNode(Node):
         super().__init__()
         self.description: str = ""
         self.node: Node
+        self.name: str = "NodesDisplayNode"
         self.click_event: threading.Event
         self.position: Vec2i = Vec2i(0, 0)
         self.size: Vec2i = Vec2i(((INSPECTOR_LEFT_PANEL_WIDTH - 20) / 5) - 10,((INSPECTOR_LEFT_PANEL_WIDTH - 20) / 5) - 10)

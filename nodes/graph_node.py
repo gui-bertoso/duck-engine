@@ -11,6 +11,7 @@ class GraphNode(Node):
     def __init__(self):
         super().__init__()
         self.max_points: int = 100
+        self.name: str = "Graph Node"
         self.values: list = []
         self.size: Vec2i = Vec2i(100, 100)
 

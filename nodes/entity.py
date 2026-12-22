@@ -11,6 +11,7 @@ class Entity(Node):
         super().__init__()
         self.velocity: Vec2f = Vec2f(0, 0)
         self.speed: int = 2
+        self.name: str = "Entity"
         self.icon = pygame.image.load(ENTITY_ICON_PATH)
 
     def render(self):

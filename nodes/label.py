@@ -10,6 +10,7 @@ class Label(Node):
 
         self.text: str = ""
         self.l_text: str = "LabelText"
+        self.name: str = "Label"
 
         self.font_size: int = 20
         self.l_font_size: int = 0

@@ -11,6 +11,7 @@ class Target(Node):
         super().__init__()
         self.velocity = pygame.math.Vector2(0, 0)
         self.speed = 0.0
+        self.name: str = "Target"
         self.icon = pygame.image.load(NONE_ICON_PATH)
 
     def render(self):
