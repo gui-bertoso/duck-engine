@@ -1,13 +1,24 @@
+import os
+os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
+os.environ['SDL_VIDEO_CENTERED'] = '1'
+os.environ['SDL_VIDEO_DRIVER'] = 'windows'
+os.environ['SDL_RENDER_DRIVER'] = 'opengl'
+os.environ['SDL_HIGHDPI_DISABLED'] = '1'
+os.environ['SDL_JOYSTICK_DIRECTINPUT'] = '1'
+os.environ['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'] = '1'
+os.environ['SDL_AUDIODRIVER'] = 'wasabi'
+os.environ['SDL_AUDIODRIVER_FREQUENCY'] = '48000'
+os.environ['SDL_AUDIODRIVER_SAMPLES'] = '256'
+os.environ['SDL_LOGGING'] = 'all'
+
 import glob
 import json
 import locale
-import os
 import ctypes
 import tkinter
 from tkinter import filedialog
 import functools
 from queue import Queue, Empty
-from zoneinfo import reset_tzpath
 
 from custom_types import *
 
@@ -24,7 +35,7 @@ from scene import *
 
 import win32pdh
 
-os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+
 import pygame
 
 import threading
@@ -38,7 +49,6 @@ import asyncio
 
 import constants
 
-os.environ['SDL_VIDEO_CENTERED'] = '1'
 
 def print_log(message, type, indent=0):
     prefix = ""
