@@ -9,6 +9,8 @@ from nodes.sprite import Sprite
 from settings import SIMULATED_ENTITY_ICON_PATH
 
 
+import constants
+
 class SimulatedEntity(Entity):
     def __init__(self):
         super().__init__()
@@ -24,4 +26,4 @@ class SimulatedEntity(Entity):
 
     def render(self):
         super().render()
-        pygame.draw.circle(self.window, (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)), self.position, 30)
+        pygame.draw.circle(constants.WINDOW, (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)), self.position, 30)

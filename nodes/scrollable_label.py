@@ -1,5 +1,9 @@
+import pygame
+
 from nodes import Label
 
+
+import constants
 
 class ScrollableLabel(Label):
     def __init__(self):
@@ -13,10 +17,13 @@ class ScrollableLabel(Label):
         self.name: str = "ScrollableLabel"
         self.update_render_data()
 
+
+        self.icon = pygame.image.load("node_icons/scrollable_text.png")
+
     def render(self):
         for i in range(self.lines_count):
             line_rendered = self.lines[i]
-            self.window.blit(line_rendered, (self.position.x, self.position.y+(self.font_size*i)))
+            constants.WINDOW.blit(line_rendered, (self.position.x, self.position.y+(self.font_size*i)))
 
     def update_render_data(self):
         super().update_render_data()

@@ -4,6 +4,8 @@ from pygame import Color
 from nodes import Node
 
 
+import constants
+
 class Label(Node):
     def __init__(self):
         super().__init__()
@@ -16,6 +18,8 @@ class Label(Node):
         self.l_font_size: int = 0
 
         self.color: Color = Color(255, 255, 255)
+
+        self.icon = pygame.image.load("node_icons/label.png")
 
         self.font: pygame.font.Font = pygame.font.SysFont("Arial", self.font_size)
         self.text_rendered: pygame.Surface = self.font.render(self.text, True, self.color)
@@ -38,4 +42,4 @@ class Label(Node):
     def render(self):
         super().render()
 
-        self.window.blit(self.text_rendered, (self.position.x, self.position.y))
+        constants.WINDOW.blit(self.text_rendered, (self.position.x, self.position.y))

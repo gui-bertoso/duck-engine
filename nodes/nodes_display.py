@@ -11,6 +11,9 @@ from nodes.nodes_display_node import NodesDisplayNode
 from main import INSPECTOR_LEFT_PANEL_WIDTH
 
 
+
+import constants
+
 class NodesDisplay(Node):
     def __init__(self):
         super().__init__()
@@ -39,7 +42,7 @@ class NodesDisplay(Node):
 
                 if self.click_event is not None:
                     self.click_event.set()
-        pygame.draw.rect(self.window, self.color, self.rect)
+        pygame.draw.rect(constants.WINDOW, self.color, self.rect)
         for i in self.nodes:
             i.click_event = self.click_event
             i.render()
@@ -57,6 +60,6 @@ class NodesDisplay(Node):
         _node.position.x = x
         _node.position.y = y
 
-        _node.window = self.window
+        _node.window = constants.WINDOW
 
         self.nodes.append(_node)

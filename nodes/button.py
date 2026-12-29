@@ -6,6 +6,7 @@ from enums import ButtonState
 from nodes import *
 from custom_types import *
 
+import constants
 
 class Button(Node):
     def __init__(self):
@@ -67,11 +68,11 @@ class Button(Node):
             case ButtonState.Hovered:
                 color = self.hover_color
 
-        if self.rect != None and self.window != None:
-            pygame.draw.rect(self.window, (color.r, color.b, color.b), self.rect)
+        if self.rect != None and constants.WINDOW != None:
+            pygame.draw.rect(constants.WINDOW, tuple(color), self.rect)
             text = self.font.render(self.text, True, (self.text_base_color.r,self.text_base_color.g,self.text_base_color.b))
             rect_pos = self.rect.center
-            self.window.blit(text, (rect_pos[0]-text.get_width()/2, rect_pos[1]-text.get_height()/2))
+            constants.WINDOW.blit(text, (rect_pos[0]-text.get_width()/2, rect_pos[1]-text.get_height()/2))
 
     def update(self):
         if self.disabled:

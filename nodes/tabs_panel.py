@@ -8,6 +8,8 @@ from .node import Node
 from custom_types import *
 
 
+import constants
+
 class TabsPanel(Node):
     def __init__(self):
         super().__init__()
@@ -46,7 +48,6 @@ class TabsPanel(Node):
 
         new_tab_button = Button()
         new_tab_button.text = tab.name
-        new_tab_button.window = self.window
         new_tab_button.action_parameter = new_tab_button
         new_tab_button.action = self.tab_selected
         new_tab_button.click_event = self.click_event
@@ -87,7 +88,8 @@ class TabsPanel(Node):
 
 
     def render(self):
-        pygame.draw.rect(self.window, (self.background_color.r, self.background_color.g, self.background_color.b), (self.position.x, self.position.y, self.size.x, self.size.y))
+        if not constants.WINDOW: return
+        pygame.draw.rect(constants.WINDOW, (self.background_color.r, self.background_color.g, self.background_color.b), (self.position.x, self.position.y, self.size.x, self.size.y))
 
         super().render()
 
@@ -100,6 +102,7 @@ class TabsPanel(Node):
 
     def update(self):
         super().update()
+
 
         for tab in self.tabs:
             tab["button"].update()

@@ -1,5 +1,7 @@
 import sys
 
+
+import constants
 import pygame
 from custom_types import *
 
@@ -32,7 +34,7 @@ class GraphNode(Node):
         graph_w = self.size.x
         graph_h = self.size.y
 
-        pygame.draw.rect(self.window, (255, 255, 255), (self.position.x, self.position.y, graph_w, graph_h), 1)
+        pygame.draw.rect(constants.WINDOW, (255, 255, 255), (self.position.x, self.position.y, graph_w, graph_h), 1)
 
         if len(self.values) < 2:
             return
@@ -51,4 +53,4 @@ class GraphNode(Node):
 
             points.append((x, y))
 
-        pygame.draw.lines(self.window, self.line_color, False, points, 2)
+        pygame.draw.lines(constants.WINDOW, self.line_color, False, points, 2)

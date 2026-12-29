@@ -7,12 +7,16 @@ from settings import NONE_ICON_PATH
 class Sprite(Node):
     def __init__(self):
         super().__init__()
-        self.texture: pygame.Surface
+        self.texture: pygame.Surface | None = None
         self.name: str = "Sprite"
-        self.icon: pygame.Surface = pygame.image.load(NONE_ICON_PATH)
+        self.icon: pygame.Surface = pygame.image.load("node_icons/sprite_without_texture.png")
 
     def update(self):
-        pass
+        if self.texture == None:
+            self.icon: pygame.Surface = pygame.image.load("node_icons/sprite_without_texture.png")
+        else:
+            self.icon: pygame.Surface = pygame.image.load("node_icons/sprite_with_texture.png")
+
 
     def render(self):
         super().render()

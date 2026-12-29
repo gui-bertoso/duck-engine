@@ -36,26 +36,9 @@ import subprocess
 import re
 import asyncio
 
-DELTA_TIME = 0.0
-RUNTIME_PROCESS_TIME = 0.0
-RENDER_TIME = 0.0
-RUNTIME_RENDER_TIME = 0.0
-
-RUNTIME_EVENT_PROCESS_TIME = 0.0
-RUNTIME_NODES_UPDATE_TIME = 0.0
-RUNTIME_NODE_ICONS_DRAW_TIME = 0.0
-RUNTIME_INSPECTOR_TIME = 0.0
-
-TICK_RATE_COUNT = 0
-RENDER_RATE_COUNT = 0
-
-INSPECTOR_LEFT_PANEL_WIDTH = 400
-
-CURRENT_LOADING_TEXT = ""
-
+import constants
 
 def print_log(message, type, indent=0):
-    global CURRENT_LOADING_TEXT
     prefix = ""
     if type == LogType.Info:
         prefix = "[INFO]"
@@ -74,12 +57,11 @@ def print_log(message, type, indent=0):
 
     indentation = "      " * indent
     print(f"{indentation}{prefix} {message}")
-    CURRENT_LOADING_TEXT = message
+    constants.CURRENT_LOADING_TEXT = message
 
 
 class Engine:
     def __init__(self):
-
         self.inspector_property_names = None
         self.inspector_property_values = None
         self.scene_tree = None
@@ -96,8 +78,6 @@ class Engine:
         pygame.init()
         pygame.font.init()
 
-
-        self.window: pygame.Surface
         pygame.display.set_caption("Duck Engine")
         pygame.display.set_icon(pygame.image.load("node_icons/engine_icon.png"))
 
@@ -139,17 +119,16 @@ class Engine:
         self.can_resize_inspector_left_panel = False
 
         self.inspector_node_pack = None
+        self.topbar_node_pack = None
 
         self.nodes = [
-            GraphNode,
-            LoadingBar,
+            Button,
+            EmptyNode,
+            Label,
             Node,
             Rect,
-            RootNode,
-            SimulatedEntity,
-            Sprite,
-            Target,
-            TargetController,
+            ScrollableLabel,
+            Sprite
         ]
 
         self.nodes_display = None
@@ -176,6 +155,8 @@ class Engine:
         self.total_memory_amount = 0
         self.used_memory_amount = 0
 
+        self.terminal_node_pack = None
+
         self.tkinter_root = None
 
         self.hardware_data_getter_thread = threading.Thread(target=self.get_hardware_data, daemon=True)
@@ -197,13 +178,47 @@ class Engine:
         self.loading_screen()
 
     def create_scene_packs(self):
+        self.create_inspector_node_pack()
+        self.create_topbar_node_pack()
+        self.create_terminal_node_pack()
+
+    def create_terminal_node_pack(self):
+        self.terminal_node_pack = NodePack()
+
+        tn = TerminalNode()
+        tn.size = Vec2i(WINDOW_BASE_WIDTH-constants.INSPECTOR_LEFT_PANEL_WIDTH, 300)
+        tn.position = Vec2i(WINDOW_BASE_WIDTH - (WINDOW_BASE_WIDTH-constants.INSPECTOR_LEFT_PANEL_WIDTH), (WINDOW_BASE_HEIGHT-300))
+
+        self.terminal_node_pack.add_node(tn)
+
+    def create_topbar_node_pack(self):
+        self.topbar_node_pack = NodePack()
+
+        bb = ButtonsBar()
+        bb.size.y = 30
+        bb.size.x = WINDOW_BASE_WIDTH
+        bb.position = Vec2i(0, 0)
+        bb.click_event = self.click_event
+
+        bb.background_color = Color(75, 75, 75)
+        bb.pressed_color = Color(40, 40, 40)
+        bb.hover_color = Color(110, 110, 110)
+
+        bb.add_button("File")
+        bb.add_button("Edit")
+        bb.add_button("Scene")
+
+
+        self.topbar_node_pack.add_node(bb)
+
+
+    def create_inspector_node_pack(self):
         self.inspector_node_pack = NodePack()
 
         tp = TabsPanel()
-        tp.window = self.window
-        tp.size.y = WINDOW_BASE_HEIGHT
+        tp.size.y = WINDOW_BASE_HEIGHT-30
         tp.size.x = INSPECTOR_LEFT_PANEL_WIDTH
-        tp.position = Vec2i(0, 0)
+        tp.position = Vec2i(0, 30)
         tp.click_event = self.click_event
 
         tp.add_tab(self.create_tab_4_node_pack())
@@ -235,21 +250,18 @@ class Engine:
 
 
         l = Label()
-        l.window = self.window
-        l.position = Vec2i(160, 40)
+        l.position = Vec2i(160, 70)
         l.text = "Properties"
         l.update_render_data()
 
         sl = ScrollableLabel()
-        sl.window = self.window
-        sl.position = Vec2i(20, 70)
+        sl.position = Vec2i(20, 100)
         sl.text = t_text
         sl.font_size = 16
         sl.update_render_data()
 
         sl2 = ScrollableLabel()
-        sl2.window = self.window
-        sl2.position = Vec2i(220, 70)
+        sl2.position = Vec2i(220, 100)
         sl2.text = bt_text
         sl2.font_size = 16
         sl2.update_render_data()
@@ -319,21 +331,18 @@ class Engine:
 
 
         l = Label()
-        l.window = self.window
-        l.position = Vec2i(160, 40)
+        l.position = Vec2i(160, 70)
         l.text = "Hardware"
         l.update_render_data()
 
         sl = ScrollableLabel()
-        sl.window = self.window
-        sl.position = Vec2i(20, 70)
+        sl.position = Vec2i(20, 100)
         sl.text = t_text
         sl.font_size = 16
         sl.update_render_data()
 
         sl2 = ScrollableLabel()
-        sl2.window = self.window
-        sl2.position = Vec2i(220, 70)
+        sl2.position = Vec2i(220, 100)
         sl2.text = bt_text
         sl2.font_size = 16
         sl2.update_render_data()
@@ -360,18 +369,16 @@ class Engine:
 
 
         l = Label()
-        l.window = self.window
-        l.position = Vec2i(160, 40)
+        l.position = Vec2i(160, 70)
         l.text = "Scene"
         l.update_render_data()
 
         ls_b = Button()
-        ls_b.window = self.window
         ls_b.click_event = self.click_event
         ls_b.text = "Load Scene"
         ls_b.action = self.open_file_picker
         ls_b.action_parameter = FilePickerMode.LoadScene
-        ls_b.position = Vec2i(40, 70)
+        ls_b.position = Vec2i(40, 100)
         ls_b.size = Vec2i(320, 60)
         ls_b.base_color = Color(100, 100, 100)
         ls_b.hover_color = Color(50, 50, 50)
@@ -379,12 +386,11 @@ class Engine:
         ls_b.update_render_data()
 
         ss_b = Button()
-        ss_b.window = self.window
         ss_b.click_event = self.click_event
         ss_b.text = "Save Scene"
         ss_b.action = self.open_file_picker
         ss_b.action_parameter = FilePickerMode.SaveScene
-        ss_b.position = Vec2i(40, 160)
+        ss_b.position = Vec2i(40, 200)
         ss_b.size = Vec2i(320, 60)
         ss_b.base_color = Color(100, 100, 100)
         ss_b.hover_color = Color(50, 50, 50)
@@ -409,11 +415,11 @@ class Engine:
             "FrameTime",
         ]
         b = [
-            f"{TICK_RATE_COUNT}",
-            f"{RENDER_RATE_COUNT}",
+            f"{constants.TICK_RATE_COUNT}",
+            f"{constants.RENDER_RATE_COUNT}",
             "",
-            f"{RUNTIME_PROCESS_TIME}",
-            f"{RUNTIME_RENDER_TIME}",
+            f"{constants.RUNTIME_PROCESS_TIME}",
+            f"{constants.RUNTIME_RENDER_TIME}",
         ]
 
         bt_text = ""
@@ -427,21 +433,18 @@ class Engine:
 
 
         l = Label()
-        l.window = self.window
-        l.position = Vec2i(160, 40)
+        l.position = Vec2i(160, 70)
         l.text = "Profiler"
         l.update_render_data()
 
         sl = ScrollableLabel()
-        sl.window = self.window
-        sl.position = Vec2i(20, 70)
+        sl.position = Vec2i(20, 100)
         sl.text = t_text
         sl.font_size = 16
         sl.update_render_data()
 
         sl2 = ScrollableLabel()
-        sl2.window = self.window
-        sl2.position = Vec2i(220, 70)
+        sl2.position = Vec2i(220, 100)
         sl2.text = bt_text
         sl2.font_size = 16
         sl2.update_render_data()
@@ -460,14 +463,12 @@ class Engine:
         n.name = f"Scene Tree"
 
         l = Label()
-        l.window = self.window
-        l.position = Vec2i(160, 40)
+        l.position = Vec2i(160, 70)
         l.text = "Scene Tree"
         l.update_render_data()
 
         tv = TreeView()
-        tv.window = self.window
-        tv.position = Vec2i(30, 70)
+        tv.position = Vec2i(30, 100)
         tv.click_event = self.click_event
         tv.set_scene(self.current_scene)
 
@@ -539,27 +540,27 @@ children -> {
                     self.tkinter_root = None
 
     def loading_screen(self):
-        self.window = pygame.display.set_mode((WINDOW_LOADING_WIDTH, WINDOW_LOADING_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
+        constants.WINDOW = pygame.display.set_mode((WINDOW_LOADING_WIDTH, WINDOW_LOADING_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
         while not self.close_event.is_set():
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.close_event.set()
 
-            self.window.fill(BACKGROUND_COLOR)
+            constants.WINDOW.fill(BACKGROUND_COLOR)
 
             text = self.default_title_font.render("Loading", True, DEFAULT_FONT_COLOR)
-            self.window.blit(text, (WINDOW_LOADING_WIDTH/2-text.get_size()[0]/2, WINDOW_LOADING_HEIGHT/2-text.get_size()[1]/2))
+            constants.WINDOW.blit(text, (WINDOW_LOADING_WIDTH/2-text.get_size()[0]/2, WINDOW_LOADING_HEIGHT/2-text.get_size()[1]/2))
 
             percent = min(self.ready_percentage, 100) / 100.0
-            pygame.draw.rect(self.window, (0, 255, 0), (0, WINDOW_LOADING_HEIGHT-20, WINDOW_LOADING_WIDTH * percent, 20))
+            pygame.draw.rect(constants.WINDOW, (0, 255, 0), (0, WINDOW_LOADING_HEIGHT-20, WINDOW_LOADING_WIDTH * percent, 20))
 
             if self.ready_percentage > 80:
                 text = self.default_main_font.render("Getting ready, wait", True, DEFAULT_FONT_COLOR)
-                self.window.blit(text, (WINDOW_LOADING_WIDTH-text.get_size()[0]/2, WINDOW_LOADING_HEIGHT+DEFAULT_MAIN_FONT_SIZE))
+                constants.WINDOW.blit(text, (WINDOW_LOADING_WIDTH-text.get_size()[0]/2, WINDOW_LOADING_HEIGHT+DEFAULT_MAIN_FONT_SIZE))
 
-            text = self.default_main_font.render(CURRENT_LOADING_TEXT, True, DEFAULT_FONT_COLOR)
-            self.window.blit(text, (WINDOW_LOADING_WIDTH - text.get_size()[0] / 2, WINDOW_LOADING_HEIGHT + DEFAULT_MAIN_FONT_SIZE))
+            text = self.default_main_font.render(constants.CURRENT_LOADING_TEXT, True, DEFAULT_FONT_COLOR)
+            constants.WINDOW.blit(text, (WINDOW_LOADING_WIDTH - text.get_size()[0] / 2, WINDOW_LOADING_HEIGHT + DEFAULT_MAIN_FONT_SIZE))
 
             pygame.display.flip()
 
@@ -584,7 +585,7 @@ children -> {
 
 
     def start(self):
-        self.window = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
+        constants.WINDOW = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
         self.create_scene_packs()
 
@@ -593,7 +594,6 @@ children -> {
 
         self.right_click_popup = Popup()
         self.right_click_popup.visible = False
-        self.right_click_popup.window = self.window
         self.right_click_popup.size = Vec2i(200, 120)
         self.right_click_popup.position = Vec2i(0, 0)
         self.right_click_popup.color = Color(155, 155, 155)
@@ -618,8 +618,6 @@ children -> {
             print_log(f"error initiating sub runtime 0 {_e}", LogType.Error, 1)
 
     def runtime_renderer(self):
-        global RUNTIME_RENDER_TIME
-        global RENDER_RATE_COUNT
 
         while not self.close_event.is_set():
 
@@ -630,35 +628,39 @@ children -> {
             for _ev in pygame.event.get():
                 self.event_queue.put(_ev)
 
-            self.window.fill(BACKGROUND_COLOR)
+            constants.WINDOW.fill(BACKGROUND_COLOR)
 
             if self.current_scene is not None:
                 self.current_scene.root_node.icon_draw()
                 self.current_scene.root_node.render()
             else:
                 text = self.default_main_font.render("SCENE NOT LOADED", True, DEFAULT_FONT_COLOR)
-                self.window.blit(text, (WINDOW_BASE_WIDTH-INSPECTOR_LEFT_PANEL_WIDTH*1.2, WINDOW_BASE_HEIGHT/2))
+                constants.WINDOW.blit(text, (WINDOW_BASE_WIDTH-INSPECTOR_LEFT_PANEL_WIDTH*1.2, WINDOW_BASE_HEIGHT/2))
 
             self.inspector_node_pack.render()
+            self.topbar_node_pack.render()
             self.right_click_popup.render()
+            self.terminal_node_pack.render()
             pygame.display.flip()
 
-            RENDER_RATE_COUNT = self.render_clock.get_fps()
-            RUNTIME_RENDER_TIME = time.perf_counter() - all_start_time
+            constants.RENDER_RATE_COUNT = self.render_clock.get_fps()
+            constants.RUNTIME_RENDER_TIME = time.perf_counter() - all_start_time
 
-    def trigger_right_button_popup(self):
+    def trigger_right_button_popup(self, mode:str):
         if not self.right_click_popup.visible:
             self.right_click_popup.click_event = self.click_event
             self.right_click_popup.visible = True
             self.right_click_popup.position = Vec2i(pygame.mouse.get_pos()[0], pygame.mouse.get_pos()[1])
             self.right_click_popup.clear_options()
 
-            for node in self.nodes:
-                self.right_click_popup.add_option(node.__name__, functools.partial(self.instance_node, node))
+            if mode == "new_node":
+                for node in self.nodes:
+                    self.right_click_popup.add_option(node.__name__, functools.partial(self.instance_node, node))
+            elif mode == "nodes_tree":
+                self.right_click_popup.add_option("Delete")
 
     def instance_node(self, node):
         a = node()
-        a.window = self.window
         a.position = self.right_click_popup.position
 
         parent = self.scene_tree.selected
@@ -679,14 +681,6 @@ children -> {
 
 
     def runtime_processer(self):
-        global RUNTIME_PROCESS_TIME
-        global RUNTIME_NODES_UPDATE_TIME
-        global RUNTIME_NODE_ICONS_DRAW_TIME
-        global RUNTIME_INSPECTOR_TIME
-        global RUNTIME_EVENT_PROCESS_TIME
-        global TICK_RATE_COUNT
-
-        global INSPECTOR_LEFT_PANEL_WIDTH
 
         while not self.close_event.is_set():
 
@@ -715,12 +709,19 @@ children -> {
                                 node = self.pick_node(self.current_scene.root_node, event.pos)
                                 if node is not None:
                                     self.scene_tree.selected = node
+                                    self.inspector_selected_node = node
                                     self.update_tab_0_node_pack()
                                     print("SELECTED NODE -> " + str(node))
 
                     if event.button == 3:
                         if self.current_scene:
-                            self.trigger_right_button_popup()
+
+                            print(isinstance(self.inspector_selected_node, RootNode))
+                            print(self.inspector_selected_node)
+                            if event.pos[0] > INSPECTOR_LEFT_PANEL_WIDTH and event.pos[0] < WINDOW_BASE_WIDTH and event.pos[1] > 30 and event.pos[1] < WINDOW_BASE_HEIGHT-300:
+                                self.trigger_right_button_popup("new_node")
+                            elif event.pos[0] > 0 and event.pos[0] < INSPECTOR_LEFT_PANEL_WIDTH and event.pos[1] > 30 and event.pos[1] < WINDOW_BASE_HEIGHT and self.current_inspector_tab == 1 and self.inspector_selected_node is not None and not isinstance(self.inspector_selected_node, RootNode):
+                                self.trigger_right_button_popup("nodes_tree")
 
                 if self.can_resize_inspector_left_panel:
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -730,41 +731,46 @@ children -> {
 
                         self.inspector_right_width = max(self.inspector_min_right_width, min(event.pos[0], self.inspector_max_right_width))
 
-                        INSPECTOR_LEFT_PANEL_WIDTH = self.inspector_right_width
+                        constants.INSPECTOR_LEFT_PANEL_WIDTH = self.inspector_right_width
 
                         self.tab_size = INSPECTOR_LEFT_PANEL_WIDTH / 3
 
                     elif self.inspector_right_width is not None and event.pos is not None and event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                         self.resizing_right_inspector_left_panel = False
 
-            RUNTIME_EVENT_PROCESS_TIME = time.perf_counter() - start_time
+            constants.RUNTIME_EVENT_PROCESS_TIME = time.perf_counter() - start_time
 
             self.update_inspector_dynamic_texts()
 
             if self.current_scene is not None:
                 start_time = time.perf_counter()
                 self.current_scene.root_node.update()
-                RUNTIME_NODES_UPDATE_TIME = time.perf_counter() - start_time
+                constants.RUNTIME_NODES_UPDATE_TIME = time.perf_counter() - start_time
 
-                RUNTIME_NODES_UPDATE_TIME = "SceneNotLoaded"
-                RUNTIME_NODE_ICONS_DRAW_TIME = "SceneNotLoaded"
+                constants.RUNTIME_NODES_UPDATE_TIME = "SceneNotLoaded"
+                constants.RUNTIME_NODE_ICONS_DRAW_TIME = "SceneNotLoaded"
 
             self.inspector_node_pack.update()
+
+            self.topbar_node_pack.update()
+
+            self.terminal_node_pack.update()
+
             self.right_click_popup.update(self.process_clock)
 
-            TICK_RATE_COUNT = self.process_clock.get_fps()
-            RUNTIME_PROCESS_TIME = time.perf_counter() - all_start_time
+            constants.TICK_RATE_COUNT = self.process_clock.get_fps()
+            constants.RUNTIME_PROCESS_TIME = time.perf_counter() - all_start_time
 
     def update_inspector_dynamic_texts(self):
         self.update_inspector_profiler_dynamic_texts()
 
     def update_inspector_profiler_dynamic_texts(self):
         b = [
-            f"{TICK_RATE_COUNT}",
-            f"{RENDER_RATE_COUNT}",
+            f"{constants.TICK_RATE_COUNT:.1f}/s",
+            f"{constants.RENDER_RATE_COUNT:.1f}/s",
             "",
-            f"{RUNTIME_PROCESS_TIME}",
-            f"{RUNTIME_RENDER_TIME}",
+            f"{constants.RUNTIME_PROCESS_TIME*1000:.1f}ms",
+            f"{constants.RUNTIME_RENDER_TIME*1000:.1f}ms",
         ]
 
         bt_text = ""
@@ -1096,7 +1102,6 @@ children -> {
         print(extracted_datas)
 
         loaded_scene = Scene()
-        loaded_scene.window = self.window
         try:
             loaded_scene.scene_name = extracted_datas["scene_name"]
         except KeyError:

@@ -11,6 +11,10 @@ class Vec2i:
         self.y = y
     def __str__(self) -> str:
         return f"Vec2i({self.x},{self.y})"
+    def __add__(self, other: "Vec2i") -> "Vec2i":
+        return Vec2i(self.x + other.x, self.y + other.y)
+    def __iter__(self):
+        return iter((self.x, self.y))
 
 class Vec2f:
     def __init__(self, x:float=0.0, y:float=0.0):
@@ -26,3 +30,5 @@ class Color:
         self.b = b
     def __str__(self) -> str:
         return f"Color({self.r},{self.g},{self.b})"
+    def __iter__(self):
+        return iter((self.r, self.g, self.b))

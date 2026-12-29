@@ -6,6 +6,8 @@ from nodes.node import Node
 from settings import NONE_ICON_PATH
 
 
+import constants
+
 class Target(Node):
     def __init__(self):
         super().__init__()
@@ -16,7 +18,7 @@ class Target(Node):
 
     def render(self):
         super().render()
-        pygame.draw.rect(self.window, (255, 0, 0), (self.position.x, self.position.y, 30, 30))
+        pygame.draw.rect(constants.WINDOW, (255, 0, 0), (self.position.x, self.position.y, 30, 30))
 
     def update(self):
         pass

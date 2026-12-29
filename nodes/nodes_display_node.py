@@ -2,6 +2,8 @@ import threading
 
 import pygame
 
+
+import constants
 from enums import LogType
 from nodes import *
 from custom_types import *
@@ -24,7 +26,7 @@ class NodesDisplayNode(Node):
         self.rect: pygame.Rect
         self.parent: NodesDisplay
         self.font: pygame.font.Font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE)
-        self.window: pygame.Surface
+        constants.WINDOW: pygame.Surface
         self.is_preview_only: bool = False
 
         self.image_render = None
@@ -34,14 +36,14 @@ class NodesDisplayNode(Node):
             self.image_render = pygame.image.load(self.node.icon)
         if self.is_preview_only:
             self.rect = pygame.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
-            pygame.draw.rect(self.window, self.base_color, self.rect)
+            pygame.draw.rect(constants.WINDOW, self.base_color, self.rect)
 
             text = self.font.render(self.name, True, (255, 255, 255))
             text_rect = text.get_rect(center=self.rect.center)
             if self.image_render is not None:
-                self.window.blit(self.image_render, text_rect)
+                constants.WINDOW.blit(self.image_render, text_rect)
             else:
-                self.window.blit(text, text_rect)
+                constants.WINDOW.blit(text, text_rect)
         else:
 
             self.rect = pygame.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
@@ -62,14 +64,14 @@ class NodesDisplayNode(Node):
                     else:
                         color = self.hover_color
 
-            pygame.draw.rect(self.window, color, self.rect)
+            pygame.draw.rect(constants.WINDOW, color, self.rect)
 
             text = self.font.render(self.name, True, (255, 255, 255))
             text_rect = text.get_rect(center=self.rect.center)
             if self.image_render is not None:
-                self.window.blit(self.image_render, text_rect)
+                constants.WINDOW.blit(self.image_render, text_rect)
             else:
-                self.window.blit(text, text_rect)
+                constants.WINDOW.blit(text, text_rect)
 
     def get_copy(self):
         copy = NodesDisplayNode()
@@ -79,6 +81,5 @@ class NodesDisplayNode(Node):
         copy.node = self.node
         copy.rect = self.rect
         copy.position = self.position
-        copy.window = self.window
         copy.parent = self.parent
         return copy

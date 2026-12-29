@@ -2,6 +2,9 @@ import pygame
 from custom_types import *
 from nodes import *
 
+
+import constants
+
 class Rect(Node):
     def __init__(self):
         super().__init__()
@@ -16,6 +19,8 @@ class Rect(Node):
         self.l_pos: Vec2i = Vec2i(0, 0)
         self.l_border_width: int = 0
 
+        self.icon = pygame.image.load("node_icons/rect.png")
+
         self.rect: pygame.Rect = pygame.rect.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
 
     def render(self):
@@ -24,7 +29,7 @@ class Rect(Node):
             self.l_pos = self.position
 
             self.rect = pygame.rect.Rect(self.position.x, self.position.y, self.size.x, self.size.y)
-        pygame.draw.rect(self.window, self.color, self.rect)
+        pygame.draw.rect(constants.WINDOW, tuple(self.color), self.rect)
 
         super().render()
 

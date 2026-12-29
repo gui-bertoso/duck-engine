@@ -1,0 +1,93 @@
+FILETYPE SCENE
+
+scene_name -> Scene
+scene_version -> 0.1-dev0
+scene_id -> 320508658
+
+children -> {
+    node -> {
+        name -> RootNode
+        id -> 6616602199418
+        node -> RootNode
+        node -> {
+            name -> Node
+            id -> 95507242307963
+            node -> Node
+        }
+        node -> {
+            name -> Rect
+            id -> 33489358924980
+            node -> Rect
+        }
+        node -> {
+            name -> Node
+            id -> 74373419458924
+            node -> Node
+        }
+        node -> {
+            name -> Rect
+            id -> 47598792958846
+            node -> Rect
+        }
+        node -> {
+            name -> Rect
+            id -> 44434952623910
+            node -> Rect
+        }
+        node -> {
+            name -> Node
+            id -> 61085126424931
+            node -> Node
+            node -> {
+                name -> Node
+                id -> 69614636706989
+                node -> Node
+            }
+            node -> {
+                name -> Rect
+                id -> 22542561898815
+                node -> Rect
+            }
+            node -> {
+                name -> Node
+                id -> 59014536638262
+                node -> Node
+            }
+            node -> {
+                name -> Rect
+                id -> 61246696831746
+                node -> Rect
+            }
+            node -> {
+                name -> Rect
+                id -> 70239358035777
+                node -> Rect
+            }
+            node -> {
+                name -> Rect
+                id -> 2598700711961
+                node -> Rect
+            }
+        }
+        node -> {
+            name -> Node
+            id -> 87802427378075
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 70448968985121
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 88389495013604
+            node -> Node
+        }
+        node -> {
+            name -> Node
+            id -> 30133441144446
+            node -> Node
+        }
+    }
+}

@@ -5,6 +5,8 @@ from custom_types import *
 import pygame
 from scene import Scene
 
+import constants
+
 class TreeView(Node):
     def __init__(self):
         super().__init__()
@@ -20,8 +22,6 @@ class TreeView(Node):
         self.font_size = 22
         self.font = pygame.font.Font(None, self.font_size)
 
-        self.window: pygame.Surface
-
     def render(self):
         for index, (item, depth) in enumerate(self.get_visible_items()):
             x = self.position.x
@@ -30,7 +30,7 @@ class TreeView(Node):
             rect = pygame.Rect(x, y, self.size.x, self.row_height)
 
             if self.selected is item:
-                pygame.draw.rect(self.window, (65, 65, 65), rect)
+                pygame.draw.rect(constants.WINDOW, (65, 65, 65), rect)
 
             x += depth * self.indent
 
@@ -42,8 +42,8 @@ class TreeView(Node):
             text_surface = self.font.render(item.name, True, (255, 255, 255))
             arrow_surface = self.font.render(arrow, True, (255, 255, 255))
 
-            self.window.blit(arrow_surface, (x+4, y+3))
-            self.window.blit(text_surface, (x+24, y+3))
+            constants.WINDOW.blit(arrow_surface, (x+4, y+3))
+            constants.WINDOW.blit(text_surface, (x+24, y+3))
 
     def set_scene(self, scene:Scene):
         self.items = [scene.root_node]

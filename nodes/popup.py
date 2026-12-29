@@ -6,6 +6,8 @@ from custom_types import *
 from custom_functions import clamp
 
 
+import constants
+
 class Popup(Node):
     def __init__(self):
         super().__init__()
@@ -30,7 +32,6 @@ class Popup(Node):
         self.options_count = len(self.options)
         b = Button()
         b.click_event = self.click_event
-        b.window = self.window
         b.text = text
         b.action = action
         b.base_color = self.color
@@ -60,8 +61,8 @@ class Popup(Node):
         super().render()
 
         if self.visible:
-            pygame.draw.rect(self.window, (self.border_color.r, self.border_color.g, self.border_color.b), (self.position.x-self.border_width/2, self.position.y-self.border_width/2, self.size.x+self.border_width, self.size.y+self.border_width), self.border_width)
-            pygame.draw.rect(self.window, (self.color.r, self.color.g, self.color.b), (self.position.x, self.position.y, self.size.x, self.size.y))
+            pygame.draw.rect(constants.WINDOW, (self.border_color.r, self.border_color.g, self.border_color.b), (self.position.x-self.border_width/2, self.position.y-self.border_width/2, self.size.x+self.border_width, self.size.y+self.border_width), self.border_width)
+            pygame.draw.rect(constants.WINDOW, (self.color.r, self.color.g, self.color.b), (self.position.x, self.position.y, self.size.x, self.size.y))
 
             for i in self.options:
                 i.render()
