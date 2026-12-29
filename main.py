@@ -38,6 +38,8 @@ import asyncio
 
 import constants
 
+os.environ['SDL_VIDEO_CENTERED'] = '1'
+
 def print_log(message, type, indent=0):
     prefix = ""
     if type == LogType.Info:
