@@ -14,8 +14,8 @@ class ConsoleCapture:
         self.original_stdout = sys.stdout
 
     def write(self, text):
-        if text.strip():
-            self.console_node.receive_log(text.strip())
+        if text:
+            self.console_node.receive_log(text)
         self.original_stdout.write(text)
 
     def flush(self):
@@ -26,20 +26,24 @@ class TerminalNode(Node):
     def __init__(self):
         super().__init__()
         self.logs = []
-        self.max_lines = 20
+        self.max_lines = 24
         sys.stdout = ConsoleCapture(self)
         self.font_size = 12
         self.size = Vec2i(200, 200)
         self.position = Vec2i(0, 0)
         self.background_color = Color(50, 50, 50)
         self.text_color = Color(255, 255, 255)
-        self.font = pygame.font.SysFont("Arial", self.font_size)
+
+        self.font = None
+        if pygame.font.get_init():
+            self.font = pygame.font.SysFont("Arial", self.font_size)
 
     def update_render_data(self):
         self.font = pygame.font.SysFont("Arial", self.font_size)
 
     def receive_log(self, text):
         self.logs.append(text)
+
         if len(self.logs) > self.max_lines:
             self.logs.pop(0)
 
@@ -47,6 +51,12 @@ class TerminalNode(Node):
         super().update()
 
     def render(self):
+
+        if not pygame.get_init(): return
+        if not pygame.font.get_init(): return
+        if not constants.WINDOW: return
+        if self.font is None: return
+
         super().render()
 
         pygame.draw.rect(constants.WINDOW, tuple(self.background_color), (self.position.x, self.position.y, self.size.x, self.size.y))

@@ -1,16 +1,4 @@
 import os
-os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
-os.environ['SDL_VIDEO_CENTERED'] = '1'
-os.environ['SDL_VIDEO_DRIVER'] = 'windows'
-os.environ['SDL_RENDER_DRIVER'] = 'opengl'
-os.environ['SDL_HIGHDPI_DISABLED'] = '1'
-os.environ['SDL_JOYSTICK_DIRECTINPUT'] = '1'
-os.environ['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'] = '1'
-os.environ['SDL_AUDIODRIVER'] = 'wasabi'
-os.environ['SDL_AUDIODRIVER_FREQUENCY'] = '48000'
-os.environ['SDL_AUDIODRIVER_SAMPLES'] = '256'
-os.environ['SDL_LOGGING'] = 'all'
-
 import glob
 import json
 import locale
@@ -49,6 +37,9 @@ import asyncio
 
 import constants
 
+from nodes.terminal_node import TerminalNode
+
+temp_tn = TerminalNode()
 
 def print_log(message, type, indent=0):
     prefix = ""
@@ -74,33 +65,22 @@ def print_log(message, type, indent=0):
 
 class Engine:
     def __init__(self):
+        print_log("Starting engine", LogType.Core)
+        pygame.font.init()
+        self.terminal_node_pack = None
+        self.create_terminal_node_pack()
+
+        print_log("Initializing pygame", LogType.Detail, 1)
+        pygame.init()
+
+        print_log("Creating variables", LogType.Detail, 1)
         self.inspector_property_names = None
         self.inspector_property_values = None
         self.scene_tree = None
 
-        self.process_thread: threading.Thread = threading.Thread(target=self.runtime_processer)
         self.inspector_profiler_dynamic_label: Label
         self.render_thread: threading.Thread
         self.cpu_cores = None
-
-
-        app_id = f"ducksoftwares.duckengine.dev.{ENGINE_VERSION}"
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
-
-        pygame.init()
-        pygame.font.init()
-
-        pygame.display.set_caption("Duck Engine")
-        pygame.display.set_icon(pygame.image.load("node_icons/engine_icon.png"))
-
-
-        self.process_clock: pygame.time.Clock = pygame.time.Clock()
-        self.render_clock: pygame.time.Clock = pygame.time.Clock()
-
-
-        self.close_event: threading.Event = threading.Event()
-        self.click_event: threading.Event = threading.Event()
-
 
         self.current_inspector_tab: int = 1
 
@@ -122,8 +102,8 @@ class Engine:
         self.resizing_right_inspector_left_panel = False
         self.inspector_min_right_width = INSPECTOR_LEFT_PANEL_WIDTH
 
-        self.inspector_nodes_display_size = INSPECTOR_LEFT_PANEL_WIDTH-20
-        self.inspector_nodes_node_size = self.inspector_nodes_display_size/3
+        self.inspector_nodes_display_size = INSPECTOR_LEFT_PANEL_WIDTH - 20
+        self.inspector_nodes_node_size = self.inspector_nodes_display_size / 3
 
         self.inspector_selected_node = None
 
@@ -133,22 +113,9 @@ class Engine:
         self.inspector_node_pack = None
         self.topbar_node_pack = None
 
-        self.nodes = [
-            Button,
-            EmptyNode,
-            Label,
-            Node,
-            Rect,
-            ScrollableLabel,
-            Sprite
-        ]
-
         self.nodes_display = None
 
         self.sub_runtime_0_thread = None
-
-        self.event_queue = Queue()
-
         self.inspector_max_right_width = INSPECTOR_LEFT_PANEL_WIDTH * 2
 
         self.cpu_count = 0
@@ -167,39 +134,69 @@ class Engine:
         self.total_memory_amount = 0
         self.used_memory_amount = 0
 
-        self.terminal_node_pack = None
-
         self.tkinter_root = None
-
-        self.hardware_data_getter_thread = threading.Thread(target=self.get_hardware_data, daemon=True)
-
         self.ready = False
         self.ready_percentage = 0
 
         self.node_properties_node_pack = None
 
-        self.current_scene = Scene()
-
         self.right_click_popup: Popup
+
+        self.nodes = [
+            Button,
+            EmptyNode,
+            Label,
+            Node,
+            Rect,
+            ScrollableLabel,
+            Sprite
+        ]
+
+
+        print_log("Setting variables", LogType.Detail, 1)
+        self.process_thread: threading.Thread = threading.Thread(target=self.runtime_processer)
+        self.process_clock: pygame.time.Clock = pygame.time.Clock()
+        self.render_clock: pygame.time.Clock = pygame.time.Clock()
+
+        self.close_event: threading.Event = threading.Event()
+        self.click_event: threading.Event = threading.Event()
+
+        self.event_queue = Queue()
+
+        self.hardware_data_getter_thread = threading.Thread(target=self.get_hardware_data, daemon=True)
+
+        self.current_scene = Scene()
 
         self.default_main_font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_MAIN_FONT_SIZE)
         self.default_title_font = pygame.font.SysFont(DEFAULT_FONT, DEFAULT_TITLE_FONT_SIZE)
 
+        print_log("Setting runtime data", LogType.Detail, 1)
+        app_id = f"ducksoftwares.duckengine.dev.{ENGINE_VERSION}"
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+
+        print_log("Setting window data", LogType.Detail, 1)
+        pygame.display.set_caption("Duck Engine")
+        pygame.display.set_icon(pygame.image.load("node_icons/engine_icon.png"))
+
+        print_log("Getting hardware data", LogType.Detail, 1)
         self.hardware_data_getter_thread.start()
 
+        print_log("All ready", LogType.Core, 0)
+
+        print_log("Starting loading screen", LogType.Core, 0)
         self.loading_screen()
 
     def create_scene_packs(self):
         self.create_inspector_node_pack()
         self.create_topbar_node_pack()
-        self.create_terminal_node_pack()
 
     def create_terminal_node_pack(self):
         self.terminal_node_pack = NodePack()
 
-        tn = TerminalNode()
+        tn = temp_tn
         tn.size = Vec2i(WINDOW_BASE_WIDTH-constants.INSPECTOR_LEFT_PANEL_WIDTH, 300)
         tn.position = Vec2i(WINDOW_BASE_WIDTH - (WINDOW_BASE_WIDTH-constants.INSPECTOR_LEFT_PANEL_WIDTH), (WINDOW_BASE_HEIGHT-300))
+        tn.update_render_data()
 
         self.terminal_node_pack.add_node(tn)
 
@@ -219,7 +216,6 @@ class Engine:
         bb.add_button("File")
         bb.add_button("Edit")
         bb.add_button("Scene")
-
 
         self.topbar_node_pack.add_node(bb)
 
@@ -552,8 +548,10 @@ children -> {
                     self.tkinter_root = None
 
     def loading_screen(self):
+        print_log("Creating window", LogType.Detail, 1)
         constants.WINDOW = pygame.display.set_mode((WINDOW_LOADING_WIDTH, WINDOW_LOADING_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
+        print_log("Creating loop", LogType.Detail, 1)
         while not self.close_event.is_set():
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -579,6 +577,9 @@ children -> {
             if self.ready:
                 break
 
+        print_log("Load complete", LogType.Core)
+
+        print_log("Starting engine", LogType.Core)
         self.start()
 
     def pick_node(self, node, pos):
@@ -597,13 +598,17 @@ children -> {
 
 
     def start(self):
+        print_log("Creating window", LogType.Detail, 1)
         constants.WINDOW = pygame.display.set_mode((WINDOW_BASE_WIDTH, WINDOW_BASE_HEIGHT), vsync=VSYNC_ENABLED, display=DEFAULT_DISPLAY)
 
+        print_log("Creating scene packs", LogType.Detail, 1)
         self.create_scene_packs()
 
+        print_log("Starting sub threads", LogType.Detail, 1)
         self.sub_runtime_0_thread = threading.Thread(target=self.sub_runtime_0)
         self.sub_runtime_0_thread.start()
 
+        print_log("Creating popup data", LogType.Detail, 1)
         self.right_click_popup = Popup()
         self.right_click_popup.visible = False
         self.right_click_popup.size = Vec2i(200, 120)
@@ -611,16 +616,22 @@ children -> {
         self.right_click_popup.color = Color(155, 155, 155)
         self.right_click_popup.border_color = Color(255, 255, 255)
 
+
+        print_log("Starting runtimes", LogType.Detail, 1)
         self.runtime()
 
+        print_log("Quitting pygame", LogType.Detail, 1)
         pygame.quit()
 
+        print_log("Stopping threads", LogType.Detail, 1)
         if self.sub_runtime_0_thread.is_alive():
             self.sub_runtime_0_thread.join()
         if self.hardware_data_getter_thread.is_alive():
             self.hardware_data_getter_thread.join()
         if self.process_thread.is_alive():
             self.process_thread.join()
+
+        print_log("Quitting engine", LogType.Core)
 
     def sub_runtime_0(self):
         try:
@@ -630,7 +641,7 @@ children -> {
             print_log(f"error initiating sub runtime 0 {_e}", LogType.Error, 1)
 
     def runtime_renderer(self):
-
+        print_log("Starting renderer runtime", LogType.Detail, 2)
         while not self.close_event.is_set():
 
             all_start_time = time.perf_counter()
@@ -693,7 +704,7 @@ children -> {
 
 
     def runtime_processer(self):
-
+        print_log("Starting processer runtime", LogType.Detail, 2)
         while not self.close_event.is_set():
 
             all_start_time = time.perf_counter()
